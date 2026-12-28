@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lazy_games/providers/mini_sudoku_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/app_skeleton.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
-import 'package:lazy_games/widgets/lottie_loader.dart';
 import 'package:provider/provider.dart';
 
 class MiniSudokuScreen extends StatefulWidget {
@@ -35,99 +34,79 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<MiniSudokuProvider>(context);
+    final filledCount = provider.board.where((v) => v != 0).length;
 
     Widget statusWidget;
     if (provider.isLoading) {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonCyan.withOpacity(0.4),
-        borderRadius: 20,
-        child: const Text(
-          'Generating puzzle...',
-          style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold),
-        ),
-      );
+      statusWidget = _statusPill('Generating puzzle', AppTheme.accent);
     } else if (provider.isWinner) {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonGreen,
-        borderRadius: 20,
-        child: const Text(
-          'MINI ZUDOKU SOLVED! 🎉',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.white,
-          ),
-        ),
-      );
+      statusWidget = _statusPill('Mini Zudoku solved', AppTheme.success);
     } else {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonGreen.withOpacity(0.4),
-        borderRadius: 20,
-        child: Text(
-          'Difficulty: ${provider.difficulty}',
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
+      statusWidget = _statusPill(
+        '${provider.difficulty} · ${provider.isNoteMode ? 'Notes on' : 'Digit mode'}',
+        AppTheme.textSecondary,
       );
     }
 
     return GameShell(
       title: 'Mini Zudoku',
       rules:
-          'Fill the 4×4 grid so every row, column, and 2×2 box contains the numbers 1 to 4. '
-          'Tap a cell, then tap a number to fill it. Use note mode to pencil in candidates. '
-          'Red highlights mean a conflict exists.',
+          'Fill the 4x4 grid so every row, column, and 2x2 box contains the digits 1 to 4. Toggle Note mode to pencil in candidates. Toned rust highlights mark conflicts.',
       statusWidget: statusWidget,
+      progressValue: provider.isLoading ? null : filledCount / 16,
+      progressLabel: provider.isLoading ? 'Building 4x4 grid' : 'Cells filled',
+      progressTrailing: provider.isLoading ? null : '$filledCount / 16',
       isWinner: provider.isWinner,
-      winSubtitle: 'MINI ZUDOKU SOLVED!',
-      isInProgress: !provider.isWinner &&
-          provider.board.any((v) => v != 0) &&
-          !provider.board.every((v) => v == 0),
+      winSubtitle: 'You solved the 4x4 Mini Zudoku',
+      isInProgress: !provider.isWinner && provider.board.any((v) => v != 0),
       onReset: provider.isLoading
           ? null
           : () => provider.generateNewGame(difficulty: provider.difficulty),
       child: provider.isLoading
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(40.0),
-                child: LottieLoader(size: 220),
-              ),
+          ? const AppBoardSkeleton(
+              crossAxisCount: 4,
+              spacing: 4,
+              cellRadius: 8,
+              showToolbar: true,
+              keypadCount: 4,
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Difficulty selector
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: ['Easy', 'Medium', 'Hard'].map((diff) {
                     final active = provider.difficulty == diff;
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
                       child: GestureDetector(
                         onTap: () => provider.generateNewGame(difficulty: diff),
-                        child: GlassContainer(
+                        child: AnimatedContainer(
+                          duration: AppTheme.motionFast,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+                            horizontal: 14,
+                            vertical: 7,
                           ),
-                          borderRadius: 24,
-                          borderColor: active
-                              ? AppTheme.neonGreen.withOpacity(0.6)
-                              : Colors.white.withOpacity(0.08),
-                          fillColor: active
-                              ? AppTheme.neonGreen.withOpacity(0.15)
-                              : Colors.white.withOpacity(0.02),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppTheme.elevatedSlate
+                                : AppTheme.anodizedCard,
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusChip,
+                            ),
+                            border: Border.all(
+                              color: active
+                                  ? AppTheme.accent.withValues(alpha: 0.7)
+                                  : AppTheme.borderHairline,
+                            ),
+                          ),
                           child: Text(
                             diff,
-                            style: AppTheme.labelCaps.copyWith(
+                            style: AppTheme.buttonLabel.copyWith(
+                              fontSize: 13,
                               color: active
-                                  ? Colors.white
+                                  ? AppTheme.textPrimary
                                   : AppTheme.textSecondary,
-                              fontWeight: active
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
                             ),
                           ),
                         ),
@@ -135,22 +114,23 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // 4x4 Grid — larger cells than 9x9 Sudoku
-                GlassContainer(
-                  padding: const EdgeInsets.all(12),
-                  borderColor: Colors.white.withOpacity(0.08),
-                  borderRadius: 16,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: AppTheme.panelDecoration(
+                    color: AppTheme.graphitePanel,
+                    borderRadius: AppTheme.radiusCard,
+                  ),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: Container(
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.2),
-                          width: 2,
+                          color: AppTheme.borderStrong,
+                          width: 1.5,
                         ),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: GridView.builder(
@@ -168,69 +148,60 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
                           final isSelected = provider.selectedCell == index;
                           final hasConflict = provider.hasConflict(index);
 
-                          // Thick border between 2x2 boxes
-                          final borderLeft =
-                              (col == 2) ? 2.5 : 0.5;
-                          final borderTop =
-                              (row == 2) ? 2.5 : 0.5;
+                          final borderLeft = col == 2 ? 2.0 : 0.5;
+                          final borderTop = row == 2 ? 2.0 : 0.5;
+
+                          Color cellBg = AppTheme.obsidianCanvas;
+                          if (hasConflict) {
+                            cellBg = AppTheme.dangerSoft;
+                          } else if (isSelected) {
+                            cellBg = AppTheme.accentSoft;
+                          } else if (isStarting) {
+                            cellBg = AppTheme.anodizedCard;
+                          }
 
                           return GestureDetector(
                             onTap: () => provider.selectCell(index),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppTheme.neonCyan.withOpacity(0.22)
-                                    : isStarting
-                                    ? Colors.white.withOpacity(0.04)
-                                    : Colors.transparent,
+                                color: cellBg,
                                 border: Border(
                                   left: BorderSide(
                                     color: col == 2
-                                        ? Colors.white70
-                                        : Colors.white24,
+                                        ? AppTheme.borderStrong
+                                        : AppTheme.borderHairline,
                                     width: borderLeft,
                                   ),
                                   top: BorderSide(
                                     color: row == 2
-                                        ? Colors.white70
-                                        : Colors.white24,
+                                        ? AppTheme.borderStrong
+                                        : AppTheme.borderHairline,
                                     width: borderTop,
                                   ),
-                                  right: const BorderSide(
-                                    color: Colors.white24,
-                                    width: 0.5,
+                                  right: BorderSide(
+                                    color: hasConflict
+                                        ? AppTheme.danger
+                                        : isSelected
+                                            ? AppTheme.accent
+                                            : AppTheme.borderHairline,
+                                    width: (isSelected || hasConflict) ? 1.2 : 0.5,
                                   ),
-                                  bottom: const BorderSide(
-                                    color: Colors.white24,
-                                    width: 0.5,
+                                  bottom: BorderSide(
+                                    color: hasConflict
+                                        ? AppTheme.danger
+                                        : isSelected
+                                            ? AppTheme.accent
+                                            : AppTheme.borderHairline,
+                                    width: (isSelected || hasConflict) ? 1.2 : 0.5,
                                   ),
                                 ),
                               ),
-                              child: Center(
-                                child: hasConflict
-                                    ? Container(
-                                        width: double.infinity,
-                                        height: double.infinity,
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.neonPink
-                                              .withOpacity(0.15),
-                                          border: Border.all(
-                                            color: AppTheme.neonPink,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: _buildCellValue(
-                                          val,
-                                          provider.notes[index],
-                                          isStarting,
-                                        ),
-                                      )
-                                    : _buildCellValue(
-                                        val,
-                                        provider.notes[index],
-                                        isStarting,
-                                      ),
+                              alignment: Alignment.center,
+                              child: _buildCellValue(
+                                val,
+                                provider.notes[index],
+                                isStarting,
+                                hasConflict,
                               ),
                             ),
                           );
@@ -239,74 +210,96 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Controls toolbar
-                GlassContainer(
+                Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                  borderRadius: 24,
-                  borderColor: Colors.white.withOpacity(0.08),
+                  decoration: AppTheme.panelDecoration(
+                    color: AppTheme.graphitePanel,
+                    borderRadius: AppTheme.radiusControl,
+                  ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      IconButton(
+                      TextButton.icon(
+                        onPressed: provider.toggleNoteMode,
                         icon: Icon(
-                          provider.isNoteMode ? Icons.edit : Icons.edit_off,
+                          provider.isNoteMode
+                              ? Icons.edit_rounded
+                              : Icons.edit_off_outlined,
+                          size: 18,
                           color: provider.isNoteMode
-                              ? AppTheme.neonCyan
+                              ? AppTheme.accent
                               : AppTheme.textSecondary,
                         ),
-                        iconSize: 28,
-                        onPressed: provider.toggleNoteMode,
-                        tooltip: 'Toggle Note Mode',
-                      ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: AppTheme.neonPink,
+                        label: Text(
+                          provider.isNoteMode ? 'Notes on' : 'Notes',
+                          style: AppTheme.buttonLabel.copyWith(
+                            fontSize: 13,
+                            color: provider.isNoteMode
+                                ? AppTheme.accent
+                                : AppTheme.textSecondary,
+                          ),
                         ),
-                        iconSize: 28,
+                      ),
+                      Container(
+                        width: 1,
+                        height: 20,
+                        color: AppTheme.borderHairline,
+                      ),
+                      TextButton.icon(
                         onPressed: provider.deleteNumber,
-                        tooltip: 'Delete cell value',
+                        icon: const Icon(
+                          Icons.backspace_outlined,
+                          size: 18,
+                          color: AppTheme.danger,
+                        ),
+                        label: Text(
+                          'Clear',
+                          style: AppTheme.buttonLabel.copyWith(
+                            fontSize: 13,
+                            color: AppTheme.danger,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
-                // Number pad (1–4)
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: List.generate(4, (i) {
                     final num = i + 1;
                     return Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        padding: EdgeInsets.only(
+                          left: i == 0 ? 0 : 4,
+                          right: i == 3 ? 0 : 4,
+                        ),
                         child: InkWell(
                           onTap: () {
                             final success = provider.inputNumber(num);
                             if (success) AudioService.instance.gameMove();
                           },
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(12),
                           child: AspectRatio(
-                            aspectRatio: 1,
-                            child: GlassContainer(
-                              borderRadius: 24,
-                              borderWidth: 1.0,
-                              borderColor: AppTheme.neonGreen.withOpacity(0.4),
-                              fillColor: Colors.white.withOpacity(0.02),
-                              padding: EdgeInsets.zero,
-                              child: Center(
-                                child: Text(
-                                  '$num',
-                                  style: const TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
+                            aspectRatio: 1.1,
+                            child: Container(
+                              decoration: AppTheme.keycapDecoration(
+                                color: AppTheme.elevatedSlate,
+                                borderColor: AppTheme.borderStrong,
+                                borderRadius: 12,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '$num',
+                                style: AppTheme.mono(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textPrimary,
                                 ),
                               ),
                             ),
@@ -321,23 +314,54 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
     );
   }
 
-  Widget _buildCellValue(int val, List<int> cellNotes, bool isStarting) {
+  Widget _statusPill(String text, Color dotColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      decoration: AppTheme.panelDecoration(
+        color: AppTheme.anodizedCard,
+        borderRadius: AppTheme.radiusChip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: AppTheme.mono(fontSize: 12, color: AppTheme.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCellValue(
+    int val,
+    List<int> cellNotes,
+    bool isStarting,
+    bool hasConflict,
+  ) {
     if (val != 0) {
       return Text(
         '$val',
-        style: TextStyle(
+        style: AppTheme.mono(
           fontSize: 28,
-          fontWeight: isStarting ? FontWeight.w900 : FontWeight.bold,
-          color: isStarting ? Colors.white : AppTheme.neonCyan,
-          shadows: isStarting
-              ? []
-              : [Shadow(color: AppTheme.neonCyan.withOpacity(0.8), blurRadius: 6)],
+          fontWeight: isStarting ? FontWeight.w600 : FontWeight.w500,
+          color: hasConflict
+              ? AppTheme.danger
+              : isStarting
+                  ? AppTheme.textPrimary
+                  : AppTheme.accent,
         ),
       );
     }
     if (cellNotes.isNotEmpty) {
       return GridView.builder(
-        padding: const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(4),
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
@@ -349,10 +373,9 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
           return Center(
             child: Text(
               hasNote ? '$noteVal' : '',
-              style: TextStyle(
-                fontSize: 9,
-                color: AppTheme.neonGreen.withOpacity(0.8),
-                fontWeight: FontWeight.bold,
+              style: AppTheme.mono(
+                fontSize: 10,
+                color: AppTheme.textSecondary,
               ),
             ),
           );

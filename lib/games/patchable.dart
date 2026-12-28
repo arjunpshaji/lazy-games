@@ -3,20 +3,7 @@ import 'package:lazy_games/providers/patchable_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
 import 'package:provider/provider.dart';
-
-// 8 distinct piece colors
-const _pieceColors = [
-  Color(0xFF00BFFF), // cyan
-  Color(0xFFFF7043), // orange
-  Color(0xFF66BB6A), // green
-  Color(0xFFAB47BC), // violet
-  Color(0xFFFFD700), // yellow
-  Color(0xFFEF5350), // red
-  Color(0xFF26C6DA), // teal
-  Color(0xFFFF80AB), // pink
-];
 
 class PatchableScreen extends StatefulWidget {
   const PatchableScreen({super.key});
@@ -27,9 +14,7 @@ class PatchableScreen extends StatefulWidget {
 
 class _PatchableScreenState extends State<PatchableScreen> {
   bool _initialized = false;
-  /// The cell index the user is hovering over during drag.
   int? _hoverCell;
-  /// Whether the current hover is a valid placement.
   bool _hoverValid = false;
 
   final GlobalKey _gridKey = GlobalKey();
@@ -84,7 +69,10 @@ class _PatchableScreenState extends State<PatchableScreen> {
     for (final c in piece.cells) {
       final r2 = row + c[0];
       final c2 = col + c[1];
-      if (r2 >= 0 && r2 < provider.gridSize && c2 >= 0 && c2 < provider.gridSize) {
+      if (r2 >= 0 &&
+          r2 < provider.gridSize &&
+          c2 >= 0 &&
+          c2 < provider.gridSize) {
         cells.add(r2 * provider.gridSize + c2);
       }
     }
@@ -94,36 +82,40 @@ class _PatchableScreenState extends State<PatchableScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<PatchableProvider>(context);
+    final totalCells = provider.gridSize * provider.gridSize;
+    final filledCells = provider.board.where((v) => v != -1).length;
 
-    Widget statusWidget;
-    if (provider.isWinner) {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonGreen,
-        borderRadius: 20,
-        child: const Text(
-          'BOARD FILLED! 🧩',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.white,
+    final statusWidget = Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      decoration: AppTheme.panelDecoration(
+        color: AppTheme.anodizedCard,
+        borderRadius: AppTheme.radiusChip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: provider.isWinner ? AppTheme.success : AppTheme.accent,
+              shape: BoxShape.circle,
+            ),
           ),
-        ),
-      );
-    } else {
-      final remaining = provider.board.where((v) => v == -1).length;
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonViolet.withOpacity(0.4),
-        borderRadius: 20,
-        child: Text(
-          '${provider.availablePieces.length} pieces left  |  $remaining cells empty',
-          style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
-        ),
-      );
-    }
+          const SizedBox(width: 8),
+          Text(
+            provider.isWinner
+                ? 'Board filled'
+                : '${provider.availablePieces.length} pieces remaining',
+            style: AppTheme.mono(
+              fontSize: 12,
+              color: provider.isWinner ? AppTheme.success : AppTheme.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
 
-    // Which hover cells to highlight
     final hoverCells = (_hoverCell != null && provider.selectedPiece != null)
         ? _getHoverCells(provider, _hoverCell!)
         : <int>{};
@@ -131,42 +123,50 @@ class _PatchableScreenState extends State<PatchableScreen> {
     return GameShell(
       title: 'Patchable',
       rules:
-          'Drag pieces from the palette and drop them onto the grid to fill it completely. '
-          'Tap a placed piece on the grid to remove it. '
-          'All cells must be covered to win.',
+          'Drag or tap pieces from the tray and place them onto the grid to fill every cell. Tap any placed piece to return it to the tray.',
       statusWidget: statusWidget,
+      progressValue: totalCells == 0 ? 0 : filledCells / totalCells,
+      progressLabel: 'Board coverage',
+      progressTrailing: '$filledCells / $totalCells',
       isWinner: provider.isWinner,
-      winSubtitle: 'BOARD FILLED!',
+      winSubtitle: 'All polyomino pieces fitted',
       isInProgress: provider.placed.isNotEmpty,
       onReset: () => provider.newGame(difficulty: provider.difficulty),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Difficulty selector
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: ['Easy', 'Medium', 'Hard'].map((diff) {
               final active = provider.difficulty == diff;
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: GestureDetector(
                   onTap: () => provider.newGame(difficulty: diff),
-                  child: GlassContainer(
+                  child: AnimatedContainer(
+                    duration: AppTheme.motionFast,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 8,
+                      horizontal: 14,
+                      vertical: 7,
                     ),
-                    borderRadius: 24,
-                    borderColor: active
-                        ? AppTheme.neonViolet.withOpacity(0.6)
-                        : Colors.white.withOpacity(0.08),
-                    fillColor: active
-                        ? AppTheme.neonViolet.withOpacity(0.15)
-                        : Colors.white.withOpacity(0.02),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppTheme.elevatedSlate
+                          : AppTheme.anodizedCard,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusChip),
+                      border: Border.all(
+                        color: active
+                            ? AppTheme.accent.withValues(alpha: 0.7)
+                            : AppTheme.borderHairline,
+                      ),
+                    ),
                     child: Text(
                       diff,
-                      style: AppTheme.labelCaps.copyWith(
-                        color: active ? Colors.white : AppTheme.textSecondary,
-                        fontWeight: active ? FontWeight.bold : FontWeight.normal,
+                      style: AppTheme.buttonLabel.copyWith(
+                        fontSize: 13,
+                        color: active
+                            ? AppTheme.textPrimary
+                            : AppTheme.textSecondary,
                       ),
                     ),
                   ),
@@ -176,11 +176,9 @@ class _PatchableScreenState extends State<PatchableScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Game area: grid + palette
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Grid (takes most of the width)
               Expanded(
                 flex: 3,
                 child: DragTarget<PatchPiece>(
@@ -202,10 +200,12 @@ class _PatchableScreenState extends State<PatchableScreen> {
                     _hoverValid = false;
                   }),
                   builder: (context, candidateData, rejectedData) {
-                    return GlassContainer(
+                    return Container(
                       padding: const EdgeInsets.all(8),
-                      borderColor: AppTheme.neonViolet.withOpacity(0.2),
-                      borderRadius: 16,
+                      decoration: AppTheme.panelDecoration(
+                        color: AppTheme.graphitePanel,
+                        borderRadius: AppTheme.radiusCard,
+                      ),
                       child: AspectRatio(
                         aspectRatio: 1,
                         child: MouseRegion(
@@ -251,10 +251,10 @@ class _PatchableScreenState extends State<PatchableScreen> {
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: provider.gridSize,
-                                mainAxisSpacing: 2,
-                                crossAxisSpacing: 2,
+                                mainAxisSpacing: 3,
+                                crossAxisSpacing: 3,
                               ),
-                              itemCount: provider.gridSize * provider.gridSize,
+                              itemCount: totalCells,
                               itemBuilder: (context, index) {
                                 final colorIdx = provider.board[index];
                                 final isHover = hoverCells.contains(index);
@@ -266,43 +266,48 @@ class _PatchableScreenState extends State<PatchableScreen> {
                                 if (isHover) {
                                   final piece = provider.selectedPiece;
                                   final pColor = piece != null
-                                      ? _pieceColors[piece.colorIndex % _pieceColors.length]
-                                      : AppTheme.neonCyan;
+                                      ? AppTheme.piecePalette[
+                                          piece.colorIndex %
+                                              AppTheme.piecePalette.length]
+                                      : AppTheme.accent;
                                   cellColor = _hoverValid
-                                      ? pColor.withOpacity(0.45)
-                                      : AppTheme.neonPink.withOpacity(0.3);
-                                  borderColor = _hoverValid
-                                      ? pColor
-                                      : AppTheme.neonPink;
+                                      ? pColor.withValues(alpha: 0.45)
+                                      : AppTheme.dangerSoft;
+                                  borderColor =
+                                      _hoverValid ? pColor : AppTheme.danger;
                                 } else if (colorIdx >= 0) {
-                                  final c =
-                                      _pieceColors[colorIdx % _pieceColors.length];
-                                  cellColor = c.withOpacity(0.3);
-                                  borderColor = c.withOpacity(0.7);
+                                  final c = AppTheme.piecePalette[
+                                      colorIdx % AppTheme.piecePalette.length];
+                                  cellColor = c.withValues(alpha: 0.72);
+                                  borderColor = c;
                                 } else {
-                                  cellColor = Colors.white.withOpacity(0.04);
-                                  borderColor = Colors.white.withOpacity(0.1);
+                                  cellColor = AppTheme.obsidianCanvas;
+                                  borderColor = AppTheme.borderHairline;
                                 }
 
                                 return GestureDetector(
                                   onTap: () {
                                     if (colorIdx >= 0) {
-                                      // Remove the piece on tap
                                       provider.removePieceAt(row, col);
                                       AudioService.instance.gameMove();
                                     } else if (provider.selectedPiece != null) {
-                                      final placed = provider.placePiece(row, col);
-                                      if (placed) AudioService.instance.gameMove();
+                                      final placed = provider.placePiece(
+                                        row,
+                                        col,
+                                      );
+                                      if (placed) {
+                                        AudioService.instance.gameMove();
+                                      }
                                     }
                                   },
                                   child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 120),
+                                    duration: AppTheme.motionFast,
                                     decoration: BoxDecoration(
                                       color: cellColor,
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(5),
                                       border: Border.all(
                                         color: borderColor,
-                                        width: 1.2,
+                                        width: 1,
                                       ),
                                     ),
                                   ),
@@ -318,58 +323,62 @@ class _PatchableScreenState extends State<PatchableScreen> {
               ),
               const SizedBox(width: 12),
 
-              // Piece palette
+              // Piece tray
               Expanded(
                 flex: 1,
-                child: GlassContainer(
+                child: Container(
                   padding: const EdgeInsets.all(8),
-                  borderColor: AppTheme.neonViolet.withOpacity(0.15),
-                  borderRadius: 12,
+                  decoration: AppTheme.panelDecoration(
+                    color: AppTheme.graphitePanel,
+                    borderRadius: AppTheme.radiusControl,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'PIECES',
-                        style: AppTheme.labelCaps.copyWith(
-                          color: AppTheme.textSecondary,
-                          fontSize: 9,
+                        'Tray',
+                        style: AppTheme.mono(
+                          fontSize: 10.5,
+                          color: AppTheme.textMuted,
                         ),
                       ),
                       const SizedBox(height: 8),
                       ...provider.availablePieces.map((piece) {
                         final isSelected =
                             provider.selectedPiece?.id == piece.id;
-                        final pieceColor = _pieceColors[
-                            piece.colorIndex % _pieceColors.length];
+                        final pieceColor = AppTheme.piecePalette[
+                            piece.colorIndex % AppTheme.piecePalette.length];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: Draggable<PatchPiece>(
                             data: piece,
-                            feedback: _buildPieceMini(piece, pieceColor, scale: 1.4),
+                            feedback: _buildPieceMini(
+                              piece,
+                              pieceColor,
+                              scale: 1.4,
+                            ),
                             childWhenDragging: Opacity(
                               opacity: 0.3,
                               child: _buildPieceMini(piece, pieceColor),
                             ),
                             onDragStarted: () => provider.selectPiece(piece),
-                            onDragEnd: (_) {
-                              setState(() => _hoverCell = null);
-                            },
+                            onDragEnd: (_) => setState(() => _hoverCell = null),
                             child: GestureDetector(
                               onTap: () => provider.selectPiece(piece),
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? pieceColor.withOpacity(0.2)
-                                      : Colors.transparent,
+                                      ? AppTheme.elevatedSlate
+                                      : AppTheme.anodizedCard,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: isSelected
-                                        ? pieceColor
-                                        : pieceColor.withOpacity(0.3),
-                                    width: isSelected ? 2 : 1,
+                                        ? AppTheme.accent
+                                        : AppTheme.borderHairline,
+                                    width: isSelected ? 1.5 : 1,
                                   ),
                                 ),
-                                padding: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.all(5),
                                 child: _buildPieceMini(piece, pieceColor),
                               ),
                             ),
@@ -382,16 +391,12 @@ class _PatchableScreenState extends State<PatchableScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          if (provider.selectedPiece != null)
-            Text(
-              'Tap a grid cell to place · Tap a placed piece to remove',
-              style: AppTheme.bodyMd.copyWith(
-                color: AppTheme.textSecondary,
-                fontSize: 11,
-              ),
-              textAlign: TextAlign.center,
-            ),
+          const SizedBox(height: 10),
+          Text(
+            'Select or drag a piece · Tap placed piece to remove',
+            style: AppTheme.mono(fontSize: 11, color: AppTheme.textMuted),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -405,7 +410,11 @@ class _PatchableScreenState extends State<PatchableScreen> {
       width: w,
       height: h,
       child: CustomPaint(
-        painter: _PiecePainter(piece: piece, color: color, cellSize: cellSize * scale),
+        painter: _PiecePainter(
+          piece: piece,
+          color: color,
+          cellSize: cellSize * scale,
+        ),
       ),
     );
   }
@@ -424,11 +433,7 @@ class _PiecePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withOpacity(0.8);
-    final borderPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    final paint = Paint()..color = color.withValues(alpha: 0.85);
     for (final c in piece.cells) {
       final rect = Rect.fromLTWH(
         c[1] * cellSize,
@@ -439,10 +444,6 @@ class _PiecePainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(2)),
         paint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(2)),
-        borderPaint,
       );
     }
   }

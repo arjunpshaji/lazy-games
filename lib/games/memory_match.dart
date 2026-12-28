@@ -6,9 +6,7 @@ import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/animated_neon_container.dart';
 import 'package:lazy_games/widgets/glass_button.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
 import 'package:provider/provider.dart';
 
 class MemoryMatchScreen extends StatefulWidget {
@@ -24,26 +22,26 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   SupabaseRoomManager? _roomManager;
   bool _isOnline = false;
 
-  // 18 emojis — enough for Easy (8), Medium (18) and Hard (16) groups.
-  final List<String> _cardEmojis = [
-    '🐶', // 0
-    '✈️', // 1
-    '🍕', // 2
-    '🚀', // 3
-    '🎨', // 4
-    '🎵', // 5
-    '🏆', // 6
-    '🎮', // 7
-    '🦁', // 8
-    '🌈', // 9
-    '⚡', // 10
-    '🌸', // 11
-    '🍄', // 12
-    '🐉', // 13
-    '💎', // 14
-    '🔥', // 15
-    '🧩', // 16
-    '🪐', // 17
+  /// 18 crisp vector icons replacing emoji cards.
+  static const List<IconData> _cardIcons = [
+    Icons.bolt_rounded,
+    Icons.flight_outlined,
+    Icons.diamond_outlined,
+    Icons.rocket_launch_outlined,
+    Icons.palette_outlined,
+    Icons.music_note_rounded,
+    Icons.workspace_premium_outlined,
+    Icons.extension_outlined,
+    Icons.pets_outlined,
+    Icons.filter_drama_outlined,
+    Icons.flash_on_outlined,
+    Icons.local_florist_outlined,
+    Icons.park_outlined,
+    Icons.auto_awesome_outlined,
+    Icons.hexagon_outlined,
+    Icons.whatshot_outlined,
+    Icons.category_outlined,
+    Icons.public_rounded,
   ];
 
   bool _initialized = false;
@@ -75,18 +73,15 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           if (onlineRole == 'host') {
             _generateAndSyncOnlineGame(difficulty);
           } else {
-            // Client checks if host has already generated the cards.
             final initialCards = _roomManager?.gameState?['cards'] as List?;
             if (initialCards != null && initialCards.isNotEmpty) {
-              final cards = initialCards.cast<int>();
               _provider.setupGame(
                 isNetwork: true,
                 role: onlineRole,
                 isSolo: false,
-                preShuffledCards: cards,
+                preShuffledCards: initialCards.cast<int>(),
               );
             } else {
-              // Client waits for host to send the real card layout.
               _provider.setupGame(
                 isNetwork: true,
                 role: onlineRole,
@@ -158,7 +153,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           _generateAndSyncOnlineGame(_provider.difficulty);
         }
       } else if (data.containsKey('cards')) {
-        // Only the guest should apply the host's card layout sync.
         if (onlineRole != 'host') {
           final cards = (data['cards'] as List).cast<int>();
           _provider.setupGame(
@@ -169,7 +163,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           );
         }
       } else if (data.containsKey('tapIndex')) {
-        // Filter by the explicit sender role embedded at send-time.
         final senderRole = data['senderRole'] as String?;
         if (senderRole != null && senderRole != onlineRole) {
           final idx = data['tapIndex'] as int;
@@ -180,16 +173,14 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   }
 
   void _generateAndSyncOnlineGame(MemoryDifficulty difficulty) {
-    // Temporarily set difficulty so generateCards() uses the correct pool.
     _provider.setupGame(
       isNetwork: true,
       role: _roomManager?.role == OnlineRole.host ? 'host' : 'client',
       isSolo: false,
       difficulty: difficulty,
     );
-    final cards = _provider.cards;
     _roomManager?.sendGameState({
-      'cards': cards,
+      'cards': _provider.cards,
       'ts': DateTime.now().millisecondsSinceEpoch,
     });
   }
@@ -208,8 +199,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       isSolo: false,
       difficulty: difficulty,
     );
-    final cards = _provider.cards;
-    _netManager.sendMessage('memory_setup', {'cards': cards});
+    _netManager.sendMessage('memory_setup', {'cards': _provider.cards});
   }
 
   void _changeDifficulty(MemoryDifficulty diff) {
@@ -233,7 +223,9 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     final provider = Provider.of<MemoryMatchProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
 
-    // Build the reset callback once so we can reuse it in the draw inline button.
+    final playableCount = provider.cards.where((v) => v != -1).length;
+    final matchedCount = provider.matched.where((m) => m).length;
+
     final canReset = !(provider.isNetworkGame &&
         provider.myRole != 'host' &&
         provider.isGameOver);
@@ -243,8 +235,9 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           'type': 'memory_online_reset',
           'ts': DateTime.now().millisecondsSinceEpoch,
         });
-        final onlineRole =
-            _roomManager?.role == OnlineRole.host ? 'host' : 'client';
+        final onlineRole = _roomManager?.role == OnlineRole.host
+            ? 'host'
+            : 'client';
         if (onlineRole == 'host') {
           _generateAndSyncOnlineGame(provider.difficulty);
         }
@@ -263,90 +256,58 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
 
     Widget statusWidget;
     if (provider.isGameOver) {
-      String winnerText;
       final isDraw =
-          !provider.isSolo &&
-          provider.player1Score == provider.player2Score;
+          !provider.isSolo && provider.player1Score == provider.player2Score;
+      String winnerText;
+      Color dotColor;
       if (provider.isSolo) {
-        winnerText = "GAME COMPLETED!";
+        winnerText = 'All groups matched';
+        dotColor = AppTheme.success;
       } else if (isDraw) {
-        winnerText = "MATCH DRAW!";
+        winnerText = 'Match draw';
+        dotColor = AppTheme.warning;
       } else {
         final win1 = provider.player1Score > provider.player2Score;
         if (provider.isNetworkGame) {
           final iWon =
               (provider.myRole == 'host' && win1) ||
               (provider.myRole == 'client' && !win1);
-          winnerText = iWon ? "YOU WIN!" : "OPPONENT WINS!";
+          winnerText = iWon ? 'You win' : 'Opponent wins';
+          dotColor = iWon ? AppTheme.success : AppTheme.danger;
         } else {
-          winnerText = win1 ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!";
+          winnerText = win1 ? 'Player 1 wins' : 'Player 2 wins';
+          dotColor = AppTheme.success;
         }
       }
 
-      // For a DRAW, show the text + a prominent retry button inline so
-      // the user doesn't have to reach for the hidden appbar icon.
-      if (isDraw && canReset) {
-        statusWidget = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedNeonContainer(
-              color: AppTheme.neonOrange,
-              padding:
-                  const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              child: const Text(
-                'MATCH DRAW! 🤝',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
-              ),
-            ),
+      statusWidget = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _statusPill(winnerText, dotColor),
+          if (isDraw && canReset) ...[
             const SizedBox(height: 10),
             GlassButton(
-              color: AppTheme.neonCyan,
-              icon: const Icon(Icons.replay, size: 18),
-              label: const Text('Play Again'),
+              isFullWidth: false,
+              icon: const Icon(Icons.replay_rounded),
+              label: const Text('Play again'),
               isPrimary: true,
               onPressed: doReset,
             ),
           ],
-        );
-      } else {
-        statusWidget = AnimatedNeonContainer(
-          color: AppTheme.neonGreen,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-          child: Text(
-            winnerText,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              color: Colors.white,
-            ),
-          ),
-        );
-      }
-    } else {
-      String turnText;
-      final isMyTurn = provider.isMyTurn;
-      if (provider.isSolo) {
-        turnText = "SOLO PLAY";
-      } else if (provider.isNetworkGame) {
-        turnText = isMyTurn ? "YOUR TURN" : "OPPONENT'S TURN";
-      } else {
-        turnText = provider.isPlayer1Turn
-            ? "PLAYER 1'S TURN"
-            : "PLAYER 2'S TURN";
-      }
-
-      statusWidget = AnimatedNeonContainer(
-        color: provider.isPlayer1Turn ? AppTheme.neonCyan : AppTheme.neonViolet,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: Text(
-          turnText,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
+        ],
       );
+    } else {
+      final dotColor = provider.isPlayer1Turn
+          ? AppTheme.playerA
+          : AppTheme.playerB;
+      final turnText = provider.isSolo
+          ? 'Solo mode'
+          : provider.isNetworkGame
+              ? (provider.isMyTurn ? 'Your turn' : 'Opponent turn')
+              : (provider.isPlayer1Turn
+                  ? 'Player 1 turn'
+                  : 'Player 2 turn');
+      statusWidget = _statusPill(turnText, dotColor);
     }
 
     final hasWinner =
@@ -361,22 +322,10 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
         ? provider.isGameOver
         : (provider.isNetworkGame ? (provider.isGameOver && iWon) : hasWinner);
     final winSubtitle = provider.isSolo
-        ? 'Completed in ${provider.moves} moves!'
+        ? 'Completed in ${provider.moves} moves'
         : (provider.isNetworkGame
-              ? 'YOU WON!'
-              : (win1 ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!'));
-
-    // Difficulty badge label
-    final diffLabel = provider.difficulty == MemoryDifficulty.high
-        ? 'HIGH  7×7 · TRIPLETS'
-        : provider.difficulty == MemoryDifficulty.medium
-        ? 'MEDIUM  6×6'
-        : 'EASY  4×4';
-    final diffColor = provider.difficulty == MemoryDifficulty.high
-        ? AppTheme.neonPink
-        : provider.difficulty == MemoryDifficulty.medium
-        ? AppTheme.neonOrange
-        : AppTheme.neonGreen;
+            ? 'You matched more groups'
+            : (win1 ? 'Player 1 matched more groups' : 'Player 2 matched more groups'));
 
     final cols = provider.gridColumns;
     final total = provider.totalCards;
@@ -384,250 +333,261 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     return GameShell(
       title: 'Memory Match',
       rules:
-          'Flip cards and find matching ${provider.difficulty == MemoryDifficulty.high ? 'triplets' : 'pairs'}. '
-          'Find a match to earn another turn. Complete all groups to finish the game.',
+          'Flip cards to find matching ${provider.difficulty == MemoryDifficulty.high ? 'triplets' : 'pairs'}. Every match earns another turn.',
       statusWidget: statusWidget,
+      progressValue: playableCount == 0 ? 0 : matchedCount / playableCount,
+      progressLabel: 'Cards matched',
+      progressTrailing: '$matchedCount / $playableCount',
       isWinner: isWinner,
       winSubtitle: winSubtitle,
       isOnlineGame: _isOnline,
-      isInProgress:
-          !provider.isGameOver &&
+      isInProgress: !provider.isGameOver &&
           (provider.flipped.contains(true) || provider.matched.contains(true)),
       onReset: canReset ? doReset : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Difficulty Selector / Badge
-          if (provider.cards.isNotEmpty)
-            if (!provider.isNetworkGame || provider.myRole == 'host')
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: MemoryDifficulty.values.map((diff) {
-                    final active = provider.difficulty == diff;
-                    final String label = diff == MemoryDifficulty.high
-                        ? 'HIGH'
-                        : diff == MemoryDifficulty.medium
-                        ? 'MEDIUM'
-                        : 'EASY';
-                    final Color color = diff == MemoryDifficulty.high
-                        ? AppTheme.neonPink
-                        : diff == MemoryDifficulty.medium
-                        ? AppTheme.neonOrange
-                        : AppTheme.neonGreen;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                      child: GestureDetector(
-                        onTap: () => _changeDifficulty(diff),
-                        child: GlassContainer(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+          if (provider.cards.isNotEmpty &&
+              (!provider.isNetworkGame || provider.myRole == 'host'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: MemoryDifficulty.values.map((diff) {
+                  final active = provider.difficulty == diff;
+                  final label = diff == MemoryDifficulty.high
+                      ? 'Hard 7x7'
+                      : diff == MemoryDifficulty.medium
+                          ? 'Medium 6x6'
+                          : 'Easy 4x4';
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                    child: GestureDetector(
+                      onTap: () => _changeDifficulty(diff),
+                      child: AnimatedContainer(
+                        duration: AppTheme.motionFast,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? AppTheme.elevatedSlate
+                              : AppTheme.anodizedCard,
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusChip,
                           ),
-                          borderRadius: 24,
-                          borderColor: active
-                              ? color.withOpacity(0.6)
-                              : Colors.white.withOpacity(0.08),
-                          fillColor: active
-                              ? color.withOpacity(0.15)
-                              : Colors.white.withOpacity(0.02),
-                          child: Text(
-                            label,
-                            style: AppTheme.labelCaps.copyWith(
-                              color: active
-                                  ? Colors.white
-                                  : AppTheme.textSecondary,
-                              fontWeight: active
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
+                          border: Border.all(
+                            color: active
+                                ? AppTheme.accent.withValues(alpha: 0.7)
+                                : AppTheme.borderHairline,
+                          ),
+                        ),
+                        child: Text(
+                          label,
+                          style: AppTheme.buttonLabel.copyWith(
+                            fontSize: 12,
+                            color: active
+                                ? AppTheme.textPrimary
+                                : AppTheme.textSecondary,
                           ),
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-              )
-            else
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 4,
-                  horizontal: 12,
-                ),
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: diffColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: diffColor.withOpacity(0.5),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  diffLabel,
-                  style: TextStyle(
-                    color: diffColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-
-          // Scores info
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              if (provider.isSolo) ...[
-                _buildPlayerScore(
-                  "GROUPS FOUND",
-                  provider.player1Score,
-                  AppTheme.neonCyan,
-                  true,
-                ),
-                _buildPlayerScore(
-                  "TOTAL MOVES",
-                  provider.moves,
-                  AppTheme.neonPink,
-                  false,
-                ),
-              ] else ...[
-                _buildPlayerScore(
-                  provider.isNetworkGame
-                      ? (provider.myRole == 'host'
-                            ? "YOU (P1)"
-                            : "OPPONENT (P1)")
-                      : "PLAYER 1",
-                  provider.player1Score,
-                  AppTheme.neonCyan,
-                  provider.isPlayer1Turn,
-                ),
-                _buildPlayerScore(
-                  provider.isNetworkGame
-                      ? (provider.myRole == 'client'
-                            ? "YOU (P2)"
-                            : "OPPONENT (P2)")
-                      : "PLAYER 2",
-                  provider.player2Score,
-                  AppTheme.neonViolet,
-                  !provider.isPlayer1Turn,
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Card grid — dynamic columns and card count
-          if (provider.cards.isNotEmpty)
-            AspectRatio(
-              aspectRatio: cols / ((total / cols).ceil()),
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
-                  crossAxisSpacing: cols > 5 ? 6 : 10,
-                  mainAxisSpacing: cols > 5 ? 6 : 10,
-                ),
-                itemCount: total,
-                itemBuilder: (context, index) {
-                  final cardValue = provider.cards[index];
-
-                  // Blank placeholder cell (hard mode, 49th card)
-                  if (cardValue == -1) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final isFlipped = provider.flipped[index];
-                  final isMatched = provider.matched[index];
-
-                  return GestureDetector(
-                    onTap: () async {
-                      if (provider.isMyTurn &&
-                          !isFlipped &&
-                          !isMatched &&
-                          !provider.isWaiting) {
-                        AudioService.instance.cardFlip();
-                        final success = await provider.handleCardTap(index);
-                        if (success) {
-                          if (_isOnline) {
-                            final senderRole =
-                                _roomManager?.role == OnlineRole.host
-                                ? 'host'
-                                : 'client';
-                            _roomManager?.sendGameState({
-                              'tapIndex': index,
-                              'senderRole': senderRole,
-                              'ts': DateTime.now().millisecondsSinceEpoch,
-                            });
-                          } else if (provider.isNetworkGame) {
-                            netManager.sendMessage('memory_tap', {
-                              'index': index,
-                            });
-                          }
-                        }
-                      }
-                    },
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      transitionBuilder: _transitionBuilder,
-                      layoutBuilder: (widget, list) =>
-                          Stack(children: [widget!, ...list]),
-                      child: isFlipped || isMatched
-                          ? Container(
-                              key: ValueKey('card-$index-front'),
-                              decoration: BoxDecoration(
-                                color: isMatched
-                                    ? AppTheme.neonGreen.withOpacity(0.1)
-                                    : AppTheme.cardBackground,
-                                borderRadius: BorderRadius.circular(
-                                  cols > 5 ? 8 : 12,
-                                ),
-                                border: Border.all(
-                                  color: isMatched
-                                      ? AppTheme.neonGreen
-                                      : AppTheme.neonCyan,
-                                  width: 2,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                () {
-                                  if (cardValue < 0 ||
-                                      cardValue >= _cardEmojis.length) {
-                                    return '❓';
-                                  }
-                                  return _cardEmojis[cardValue];
-                                }(),
-                                style: TextStyle(fontSize: cols > 5 ? 22 : 32),
-                              ),
-                            )
-                          : Container(
-                              key: ValueKey('card-$index-back'),
-                              decoration: BoxDecoration(
-                                gradient: AppTheme.primaryGradient,
-                                borderRadius: BorderRadius.circular(
-                                  cols > 5 ? 8 : 12,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.neonViolet.withOpacity(0.3),
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.help_outline,
-                                color: Colors.white,
-                                size: cols > 5 ? 18 : 28,
-                              ),
-                            ),
                     ),
                   );
-                },
+                }).toList(),
               ),
             ),
+
+          Row(
+            children: provider.isSolo
+                ? [
+                    Expanded(
+                      child: _buildPlayerScore(
+                        'Groups',
+                        provider.player1Score,
+                        AppTheme.accent,
+                        true,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildPlayerScore(
+                        'Moves',
+                        provider.moves,
+                        AppTheme.textSecondary,
+                        false,
+                      ),
+                    ),
+                  ]
+                : [
+                    Expanded(
+                      child: _buildPlayerScore(
+                        provider.isNetworkGame
+                            ? (provider.myRole == 'host'
+                                ? 'You (P1)'
+                                : 'Opp (P1)')
+                            : 'Player 1',
+                        provider.player1Score,
+                        AppTheme.playerA,
+                        provider.isPlayer1Turn,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildPlayerScore(
+                        provider.isNetworkGame
+                            ? (provider.myRole == 'client'
+                                ? 'You (P2)'
+                                : 'Opp (P2)')
+                            : 'Player 2',
+                        provider.player2Score,
+                        AppTheme.playerB,
+                        !provider.isPlayer1Turn,
+                      ),
+                    ),
+                  ],
+          ),
+          const SizedBox(height: 16),
+
+          if (provider.cards.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: AppTheme.panelDecoration(
+                color: AppTheme.graphitePanel,
+                borderRadius: AppTheme.radiusCard,
+              ),
+              child: AspectRatio(
+                aspectRatio: cols / ((total / cols).ceil()),
+                child: GridView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    crossAxisSpacing: cols > 5 ? 6 : 8,
+                    mainAxisSpacing: cols > 5 ? 6 : 8,
+                  ),
+                  itemCount: total,
+                  itemBuilder: (context, index) {
+                    final cardValue = provider.cards[index];
+                    if (cardValue == -1) return const SizedBox.shrink();
+
+                    final isFlipped = provider.flipped[index];
+                    final isMatched = provider.matched[index];
+
+                    return GestureDetector(
+                      onTap: () async {
+                        if (provider.isMyTurn &&
+                            !isFlipped &&
+                            !isMatched &&
+                            !provider.isWaiting) {
+                          AudioService.instance.cardFlip();
+                          final success = await provider.handleCardTap(index);
+                          if (success) {
+                            if (_isOnline) {
+                              final senderRole =
+                                  _roomManager?.role == OnlineRole.host
+                                      ? 'host'
+                                      : 'client';
+                              _roomManager?.sendGameState({
+                                'tapIndex': index,
+                                'senderRole': senderRole,
+                                'ts': DateTime.now().millisecondsSinceEpoch,
+                              });
+                            } else if (provider.isNetworkGame) {
+                              netManager.sendMessage('memory_tap', {
+                                'index': index,
+                              });
+                            }
+                          }
+                        }
+                      },
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        transitionBuilder: _transitionBuilder,
+                        layoutBuilder: (widget, list) =>
+                            Stack(children: [widget!, ...list]),
+                        child: isFlipped || isMatched
+                            ? Container(
+                                key: ValueKey('card-$index-front'),
+                                decoration: BoxDecoration(
+                                  color: isMatched
+                                      ? AppTheme.successSoft
+                                      : AppTheme.elevatedSlate,
+                                  borderRadius: BorderRadius.circular(
+                                    cols > 5 ? 7 : 10,
+                                  ),
+                                  border: Border.all(
+                                    color: isMatched
+                                        ? AppTheme.success
+                                        : AppTheme.accent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  cardValue >= 0 &&
+                                          cardValue < _cardIcons.length
+                                      ? _cardIcons[cardValue]
+                                      : Icons.help_outline_rounded,
+                                  color: isMatched
+                                      ? AppTheme.success
+                                      : AppTheme.textPrimary,
+                                  size: cols > 5 ? 20 : 28,
+                                ),
+                              )
+                            : Container(
+                                key: ValueKey('card-$index-back'),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.anodizedCard,
+                                  borderRadius: BorderRadius.circular(
+                                    cols > 5 ? 7 : 10,
+                                  ),
+                                  border: Border.all(
+                                    color: AppTheme.borderStrong,
+                                    width: 1,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: AppTheme.borderStrong,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusPill(String text, Color dotColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+      decoration: AppTheme.panelDecoration(
+        color: AppTheme.anodizedCard,
+        borderRadius: AppTheme.radiusChip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: AppTheme.mono(fontSize: 12, color: AppTheme.textPrimary),
+          ),
         ],
       ),
     );
@@ -640,32 +600,28 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     bool isActive,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isActive ? color : Colors.transparent,
-          width: 1.5,
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+      decoration: AppTheme.panelDecoration(
+        color: isActive ? AppTheme.elevatedSlate : AppTheme.anodizedCard,
+        borderColor: isActive ? color.withValues(alpha: 0.65) : AppTheme.borderHairline,
+        borderRadius: AppTheme.radiusControl,
       ),
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: isActive ? color : AppTheme.textSecondary,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
+            style: AppTheme.mono(
+              fontSize: 11,
+              color: isActive ? AppTheme.textPrimary : AppTheme.textMuted,
             ),
           ),
-          const SizedBox(height: 4),
           Text(
             '$score',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+            style: AppTheme.mono(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: isActive ? color : AppTheme.textSecondary,
             ),
           ),
         ],

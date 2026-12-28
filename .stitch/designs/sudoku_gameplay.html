@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Sudoku — Lazy Games</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#e1e3e5",
+            "graphite-panel": "#14171B",
+            "secondary-container": "#904900",
+            "error": "#ffb4ab",
+            "on-background": "#e2e2e5",
+            "toned-rust": "#C95B55",
+            "secondary-fixed": "#ffdcc5",
+            "on-primary-fixed-variant": "#444749",
+            "surface-bright": "#38393c",
+            "on-surface-variant": "#c4c7c9",
+            "surface-tint": "#c4c7c9",
+            "on-secondary-fixed-variant": "#703800",
+            "on-primary-container": "#626567",
+            "tertiary-container": "#ede0db",
+            "outline-variant": "#444749",
+            "inverse-surface": "#e2e2e5",
+            "anodized-card": "#1A1E23",
+            "on-tertiary": "#362f2c",
+            "error-container": "#93000a",
+            "primary-fixed-dim": "#c4c7c9",
+            "warm-sand": "#B99B6B",
+            "on-error-container": "#ffdad6",
+            "surface-container-low": "#1a1c1e",
+            "on-secondary-fixed": "#301400",
+            "primary": "#ffffff",
+            "secondary-fixed-dim": "#ffb782",
+            "signal-amber": "#D9823B",
+            "surface-variant": "#333537",
+            "tertiary-fixed": "#ede0db",
+            "elevated-slate": "#22272E",
+            "surface-dim": "#121416",
+            "on-secondary-container": "#ffcaa6",
+            "cool-pewter": "#7B8894",
+            "inverse-on-surface": "#2f3133",
+            "on-primary": "#2e3133",
+            "steel-teal": "#529294",
+            "on-tertiary-fixed": "#211a17",
+            "outline": "#8e9193",
+            "primary-container": "#e1e3e5",
+            "ceramic-ice": "#E6EAEE",
+            "tertiary": "#ffffff",
+            "muted-mauve": "#8B7391",
+            "hairline-border": "#2A3038",
+            "dusty-terracotta": "#C26D5E",
+            "obsidian-canvas": "#0E1012",
+            "on-secondary": "#4f2500",
+            "secondary": "#ffb782",
+            "brushed-pewter": "#9BA3AC",
+            "on-tertiary-fixed-variant": "#4e4542",
+            "surface-container-lowest": "#0c0e10",
+            "toned-ochre": "#D49A4A",
+            "slate-ash": "#767F8A",
+            "inverse-primary": "#5c5f61",
+            "on-error": "#690005",
+            "on-tertiary-container": "#6c625f",
+            "surface-container": "#1e2022",
+            "strong-rim": "#3A424D",
+            "tertiary-fixed-dim": "#d1c4bf",
+            "surface-container-high": "#282a2c",
+            "surface-container-highest": "#333537",
+            "background": "#121416",
+            "on-surface": "#e2e2e5",
+            "slate-blue": "#5D82A0",
+            "on-primary-fixed": "#191c1e",
+            "ceramic-primary": "#ECEEF0",
+            "toned-sage": "#5FA882",
+            "surface": "#121416"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "16px",
+            "space-xl": "24px",
+            "space-lg": "16px",
+            "space-2xl": "32px",
+            "gutter": "16px",
+            "space-sm": "8px",
+            "space-xs": "4px",
+            "space-md": "12px"
+          },
+          "fontFamily": {
+            "button-label": ["Plus Jakarta Sans"],
+            "headline-md": ["Space Grotesk"],
+            "display-lg": ["Space Grotesk"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-mono": ["JetBrains Mono"],
+            "title-card": ["Space Grotesk"],
+            "display-lg-mobile": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "button-label": ["14px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "display-lg": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.025em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-mono": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-card": ["16px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "display-lg-mobile": ["30px", { "lineHeight": "34px", "letterSpacing": "-0.025em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      user-select: none;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-obsidian-canvas text-ceramic-primary min-h-screen flex flex-col font-body-md antialiased selection:bg-elevated-slate">
+<!-- 1. Top Bar (56px flat header) -->
+<header class="sticky top-0 z-40 h-14 w-full bg-graphite-panel border-b border-hairline-border px-4 flex items-center justify-between">
+<button aria-label="Back to catalog" class="w-9 h-9 -ml-1.5 flex items-center justify-center rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-icon="arrow_back" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-ceramic-primary tracking-tight">Sudoku</h1>
+<div class="flex items-center gap-1 -mr-1.5">
+<button aria-label="Game rules" class="w-9 h-9 flex items-center justify-center rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-icon="info" id="rulesBtn" type="button">
+<span class="material-symbols-outlined text-[20px]">info</span>
+</button>
+<button aria-label="Reset board" class="w-9 h-9 flex items-center justify-center rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-icon="restart_alt" id="resetBtn" type="button">
+<span class="material-symbols-outlined text-[20px]">restart_alt</span>
+</button>
+</div>
+</header>
+<!-- Main Gameplay Canvas -->
+<main class="flex-1 w-full max-w-[500px] mx-auto px-4 pt-3 pb-6 flex flex-col justify-between gap-3">
+<!-- 2. Telemetry & Progress Strip -->
+<section aria-label="Game telemetry" class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<!-- Segmented Difficulty Selector -->
+<div aria-label="Difficulty" class="inline-flex items-center bg-graphite-panel border border-hairline-border rounded-xl p-0.5 gap-0.5" role="tablist">
+<button aria-selected="false" class="diff-tab px-2.5 py-1 rounded-[10px] font-label-mono text-label-mono text-brushed-pewter hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-diff="Easy" role="tab" type="button">
+            Easy
+          </button>
+<button aria-selected="true" class="diff-tab px-2.5 py-1 rounded-[10px] font-label-mono text-label-mono bg-elevated-slate text-ceramic-primary border-b-2 border-signal-amber active:scale-[0.97] transition-transform duration-75" data-diff="Medium" role="tab" type="button">
+            Medium
+          </button>
+<button aria-selected="false" class="diff-tab px-2.5 py-1 rounded-[10px] font-label-mono text-label-mono text-brushed-pewter hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-diff="Hard" role="tab" type="button">
+            Hard
+          </button>
+</div>
+<!-- Live Tabular Readouts -->
+<div class="flex items-center gap-2.5 font-label-mono text-label-mono tabular-nums">
+<span class="text-brushed-pewter" id="telemetryRatio">36 / 81</span>
+<span class="text-hairline-border">|</span>
+<span class="text-ceramic-primary" id="telemetryPct">44%</span>
+</div>
+</div>
+<!-- 4px Linear Progress Bar -->
+<div class="w-full h-1 bg-elevated-slate rounded-[2px] overflow-hidden">
+<div class="h-full bg-signal-amber rounded-[2px] transition-all duration-200" id="progressBar" style="width: 44%;"></div>
+</div>
+</section>
+<!-- 3. Board Frame -->
+<section aria-label="Sudoku 9 by 9 board" class="w-full aspect-square bg-graphite-panel border border-hairline-border rounded-2xl p-2 flex items-center justify-center">
+<div class="w-full h-full grid grid-cols-9 grid-rows-9 border border-strong-rim rounded-lg overflow-hidden bg-obsidian-canvas" id="sudokuGrid">
+<!-- Cells populated via JS for clean 9x9 structural precision -->
+</div>
+</section>
+<!-- 4. Control Toolbar -->
+<section aria-label="Board controls" class="flex items-center justify-between gap-3">
+<button aria-pressed="false" class="flex-1 h-10 px-3 rounded-xl bg-anodized-card border border-hairline-border flex items-center justify-center gap-2 font-button-label text-button-label text-brushed-pewter hover:text-ceramic-primary hover:border-strong-rim active:scale-[0.97] transition-transform duration-75" data-icon="edit" id="noteModeBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+<span>Note Mode</span>
+<span class="ml-1 px-1.5 py-0.5 rounded bg-elevated-slate font-label-mono text-label-mono text-slate-ash" id="noteBadge">OFF</span>
+</button>
+<button class="flex-1 h-10 px-3 rounded-xl bg-anodized-card border border-hairline-border flex items-center justify-center gap-2 font-button-label text-button-label text-brushed-pewter hover:text-ceramic-primary hover:border-strong-rim active:scale-[0.97] transition-transform duration-75" data-icon="backspace" id="clearCellBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">backspace</span>
+<span>Clear Cell</span>
+</button>
+</section>
+<!-- 5. Numeric Keypad (1-9) -->
+<section aria-label="Numeric keypad" class="grid grid-cols-9 gap-1.5">
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="1" type="button">1</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="2" type="button">2</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="3" type="button">3</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="4" type="button">4</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="5" type="button">5</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="6" type="button">6</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="7" type="button">7</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="8" type="button">8</button>
+<button class="num-key aspect-square rounded-xl bg-elevated-slate border border-strong-rim flex items-center justify-center font-headline-md text-headline-md tabular-nums text-ceramic-primary hover:bg-anodized-card active:scale-[0.97] transition-transform duration-75" data-num="9" type="button">9</button>
+</section>
+</main>
+<!-- Rules Modal (Hidden by default) -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center px-4 bg-obsidian-canvas/80" id="rulesModal">
+<div class="w-full max-w-[360px] bg-graphite-panel border border-hairline-border rounded-[20px] p-5 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-ceramic-primary">Sudoku Rules</h2>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary" data-icon="close" id="closeRulesBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-brushed-pewter">
+        Fill every row, column, and 3×3 sub-grid with digits 1 through 9 without repeating any digit within the same row, column, or box.
+      </p>
+<button class="w-full h-10 rounded-xl bg-ceramic-primary text-obsidian-canvas font-button-label text-button-label active:scale-[0.97] transition-transform duration-75" id="confirmRulesBtn" type="button">
+        Resume Play
+      </button>
+</div>
+</div>
+<script>
+    (function () {
+      // 9x9 initial board: 0 = empty, >0 = given, user entries & notes stored separately
+      const givenBoard = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+      ];
+
+      // Pre-populated user entries (6 entries + 30 givens = 36 / 81 = 44%)
+      // Includes one intentional conflict at (0, 2) = 5 (conflicts with (0, 0) = 5)
+      const userBoard = Array.from({ length: 9 }, () => Array(9).fill(0));
+      userBoard[0][2] = 5; // conflict example
+      userBoard[1][1] = 7;
+      userBoard[2][0] = 1;
+      userBoard[3][1] = 5;
+      userBoard[4][4] = 5;
+      userBoard[6][2] = 3;
+
+      // Subtle corner pencil marks in a couple of cells
+      const notesBoard = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
+      notesBoard[0][3] = new Set([2, 4, 6]);
+      notesBoard[2][3] = new Set([3, 4]);
+
+      let selected = { r: 4, c: 4 };
+      let noteMode = false;
+
+      const gridEl = document.getElementById('sudokuGrid');
+      const ratioEl = document.getElementById('telemetryRatio');
+      const pctEl = document.getElementById('telemetryPct');
+      const progressBar = document.getElementById('progressBar');
+      const noteModeBtn = document.getElementById('noteModeBtn');
+      const noteBadge = document.getElementById('noteBadge');
+
+      function hasConflict(r, c, val) {
+        if (!val) return false;
+        for (let i = 0; i < 9; i++) {
+          if (i !== c && (givenBoard[r][i] === val || userBoard[r][i] === val)) return true;
+          if (i !== r && (givenBoard[i][c] === val || userBoard[i][c] === val)) return true;
+        }
+        const br = Math.floor(r / 3) * 3;
+        const bc = Math.floor(c / 3) * 3;
+        for (let dr = 0; dr < 3; dr++) {
+          for (let dc = 0; dc < 3; dc++) {
+            const rr = br + dr;
+            const cc = bc + dc;
+            if ((rr !== r || cc !== c) && (givenBoard[rr][cc] === val || userBoard[rr][cc] === val)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function updateTelemetry() {
+        let filled = 0;
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (givenBoard[r][c] !== 0 || userBoard[r][c] !== 0) filled++;
+          }
+        }
+        const pct = Math.round((filled / 81) * 100);
+        ratioEl.textContent = `${filled} / 81`;
+        pctEl.textContent = `${pct}%`;
+        progressBar.style.width = `${pct}%`;
+      }
+
+      function renderGrid() {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.setAttribute('aria-label', `Row ${r + 1} Column ${c + 1}`);
+
+            const isGiven = givenBoard[r][c] !== 0;
+            const val = isGiven ? givenBoard[r][c] : userBoard[r][c];
+            const isSelected = selected.r === r && selected.c === c;
+            const isConflict = !isGiven && val !== 0 && hasConflict(r, c, val);
+
+            // Borders: 3x3 box dividers use strong-rim, inner cells use hairline-border
+            const borderClasses = [
+              c < 8 ? ((c + 1) % 3 === 0 ? 'border-r border-strong-rim' : 'border-r border-hairline-border') : '',
+              r < 8 ? ((r + 1) % 3 === 0 ? 'border-b border-strong-rim' : 'border-b border-hairline-border') : ''
+            ].join(' ');
+
+            let stateClasses = 'bg-obsidian-canvas hover:bg-anodized-card';
+            if (isSelected) {
+              stateClasses = 'bg-elevated-slate ring-2 ring-signal-amber ring-inset z-10';
+            } else if (isConflict) {
+              stateClasses = 'bg-toned-rust/10 ring-1 ring-toned-rust ring-inset';
+            }
+
+            cell.className = `relative flex items-center justify-center w-full h-full focus:outline-none transition-colors duration-75 ${borderClasses} ${stateClasses}`;
+
+            if (val !== 0) {
+              const span = document.createElement('span');
+              span.textContent = val;
+              span.className = `font-label-mono text-[16px] leading-none tabular-nums ${
+                isConflict
+                  ? 'text-toned-rust font-semibold'
+                  : isGiven
+                  ? 'text-ceramic-primary font-semibold'
+                  : 'text-brushed-pewter font-medium'
+              }`;
+              cell.appendChild(span);
+            } else if (notesBoard[r][c].size > 0) {
+              const notesGrid = document.createElement('div');
+              notesGrid.className = 'grid grid-cols-3 grid-rows-3 w-full h-full p-0.5 pointer-events-none';
+              for (let n = 1; n <= 9; n++) {
+                const nEl = document.createElement('span');
+                nEl.className = 'flex items-center justify-center font-label-mono text-[8px] leading-none text-slate-ash tabular-nums';
+                nEl.textContent = notesBoard[r][c].has(n) ? n : '';
+                notesGrid.appendChild(nEl);
+              }
+              cell.appendChild(notesGrid);
+            }
+
+            cell.addEventListener('click', () => {
+              selected = { r, c };
+              renderGrid();
+            });
+
+            gridEl.appendChild(cell);
+          }
+        }
+        updateTelemetry();
+      }
+
+      // Keypad input
+      document.querySelectorAll('.num-key').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const num = parseInt(btn.dataset.num, 10);
+          const { r, c } = selected;
+          if (givenBoard[r][c] !== 0) return;
+
+          if (noteMode) {
+            userBoard[r][c] = 0;
+            if (notesBoard[r][c].has(num)) {
+              notesBoard[r][c].delete(num);
+            } else {
+              notesBoard[r][c].add(num);
+            }
+          } else {
+            notesBoard[r][c].clear();
+            userBoard[r][c] = userBoard[r][c] === num ? 0 : num;
+          }
+          renderGrid();
+        });
+      });
+
+      // Note mode toggle
+      noteModeBtn.addEventListener('click', () => {
+        noteMode = !noteMode;
+        noteModeBtn.setAttribute('aria-pressed', String(noteMode));
+        if (noteMode) {
+          noteModeBtn.classList.add('bg-elevated-slate', 'text-ceramic-primary', 'border-signal-amber');
+          noteModeBtn.classList.remove('bg-anodized-card', 'text-brushed-pewter', 'border-hairline-border');
+          noteBadge.textContent = 'ON';
+          noteBadge.classList.add('text-signal-amber');
+          noteBadge.classList.remove('text-slate-ash');
+        } else {
+          noteModeBtn.classList.remove('bg-elevated-slate', 'text-ceramic-primary', 'border-signal-amber');
+          noteModeBtn.classList.add('bg-anodized-card', 'text-brushed-pewter', 'border-hairline-border');
+          noteBadge.textContent = 'OFF';
+          noteBadge.classList.remove('text-signal-amber');
+          noteBadge.classList.add('text-slate-ash');
+        }
+      });
+
+      // Clear cell
+      document.getElementById('clearCellBtn').addEventListener('click', () => {
+        const { r, c } = selected;
+        if (givenBoard[r][c] !== 0) return;
+        userBoard[r][c] = 0;
+        notesBoard[r][c].clear();
+        renderGrid();
+      });
+
+      // Difficulty segmented tabs
+      document.querySelectorAll('.diff-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.diff-tab').forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('bg-elevated-slate', 'text-ceramic-primary', 'border-b-2', 'border-signal-amber');
+            t.classList.add('text-brushed-pewter');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('bg-elevated-slate', 'text-ceramic-primary', 'border-b-2', 'border-signal-amber');
+          tab.classList.remove('text-brushed-pewter');
+        });
+      });
+
+      // Reset board
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            userBoard[r][c] = 0;
+            notesBoard[r][c].clear();
+          }
+        }
+        renderGrid();
+      });
+
+      // Rules modal
+      const rulesModal = document.getElementById('rulesModal');
+      document.getElementById('rulesBtn').addEventListener('click', () => {
+        rulesModal.classList.remove('hidden');
+        rulesModal.classList.add('flex');
+      });
+      [document.getElementById('closeRulesBtn'), document.getElementById('confirmRulesBtn')].forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rulesModal.classList.add('hidden');
+          rulesModal.classList.remove('flex');
+        });
+      });
+
+      renderGrid();
+    })();
+  </script>
+</body></html>

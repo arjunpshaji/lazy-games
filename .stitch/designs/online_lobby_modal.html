@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Lazy Games — Online Multiplayer Lobby</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ffb782",
+            "on-secondary": "#4f2500",
+            "on-tertiary-fixed": "#211a17",
+            "obsidian-canvas": "#0E1012",
+            "brushed-pewter": "#9BA3AC",
+            "tertiary-fixed-dim": "#d1c4bf",
+            "surface-bright": "#38393c",
+            "cool-pewter": "#7B8894",
+            "secondary": "#ffb782",
+            "on-tertiary-container": "#6c625f",
+            "tertiary-container": "#ede0db",
+            "inverse-primary": "#5c5f61",
+            "on-tertiary-fixed-variant": "#4e4542",
+            "on-error": "#690005",
+            "toned-ochre": "#D49A4A",
+            "on-primary-fixed-variant": "#444749",
+            "surface-tint": "#c4c7c9",
+            "tertiary-fixed": "#ede0db",
+            "ceramic-primary": "#ECEEF0",
+            "anodized-card": "#1A1E23",
+            "outline": "#8e9193",
+            "on-surface": "#e2e2e5",
+            "tertiary": "#ffffff",
+            "surface-container-low": "#1a1c1e",
+            "surface-container": "#1e2022",
+            "error-container": "#93000a",
+            "hairline-border": "#2A3038",
+            "outline-variant": "#444749",
+            "inverse-on-surface": "#2f3133",
+            "primary-fixed-dim": "#c4c7c9",
+            "surface-container-lowest": "#0c0e10",
+            "graphite-panel": "#14171B",
+            "muted-mauve": "#8B7391",
+            "surface-dim": "#121416",
+            "on-primary-fixed": "#191c1e",
+            "ceramic-ice": "#E6EAEE",
+            "slate-blue": "#5D82A0",
+            "toned-rust": "#C95B55",
+            "elevated-slate": "#22272E",
+            "inverse-surface": "#e2e2e5",
+            "signal-amber": "#D9823B",
+            "dusty-terracotta": "#C26D5E",
+            "on-background": "#e2e2e5",
+            "surface": "#121416",
+            "primary-container": "#e1e3e5",
+            "on-error-container": "#ffdad6",
+            "on-primary": "#2e3133",
+            "on-surface-variant": "#c4c7c9",
+            "background": "#121416",
+            "on-secondary-container": "#ffcaa6",
+            "steel-teal": "#529294",
+            "secondary-fixed": "#ffdcc5",
+            "primary-fixed": "#e1e3e5",
+            "on-secondary-fixed": "#301400",
+            "strong-rim": "#3A424D",
+            "slate-ash": "#767F8A",
+            "surface-variant": "#333537",
+            "toned-sage": "#5FA882",
+            "secondary-container": "#904900",
+            "on-secondary-fixed-variant": "#703800",
+            "error": "#ffb4ab",
+            "primary": "#ffffff",
+            "on-tertiary": "#362f2c",
+            "on-primary-container": "#626567",
+            "surface-container-highest": "#333537",
+            "surface-container-high": "#282a2c",
+            "warm-sand": "#B99B6B"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "space-2xl": "32px",
+            "space-xs": "4px",
+            "gutter": "16px",
+            "space-xl": "24px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "display-lg": ["Space Grotesk"],
+            "title-card": ["Space Grotesk"],
+            "display-lg-mobile": ["Space Grotesk"],
+            "button-label": ["Plus Jakarta Sans"],
+            "headline-md": ["Space Grotesk"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-mono": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "display-lg": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.025em", "fontWeight": "600" }],
+            "title-card": ["16px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "display-lg-mobile": ["30px", { "lineHeight": "34px", "letterSpacing": "-0.025em", "fontWeight": "600" }],
+            "button-label": ["14px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-mono": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+
+    @keyframes scan-progress {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(300%);
+      }
+    }
+
+    .animate-scan {
+      animation: scan-progress 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes skeleton-sweep {
+      0% {
+        background-position: 200% 0;
+      }
+      100% {
+        background-position: -200% 0;
+      }
+    }
+
+    .skeleton-matte {
+      background: linear-gradient(90deg, #1A1E23 25%, #23282F 50%, #1A1E23 75%);
+      background-size: 200% 100%;
+      animation: skeleton-sweep 1400ms linear infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-obsidian-canvas text-ceramic-primary min-h-screen flex items-end sm:items-center justify-center antialiased selection:bg-elevated-slate selection:text-ceramic-primary">
+<!-- Dimmed Backdrop -->
+<div aria-hidden="true" class="fixed inset-0 bg-[rgba(8,9,11,0.72)] z-40"></div>
+<!-- Mobile-First Modal Sheet -->
+<main aria-labelledby="lobby-title" aria-modal="true" class="relative z-50 w-full max-w-[440px] bg-graphite-panel border border-hairline-border rounded-t-[20px] sm:rounded-[20px] p-5 flex flex-col gap-5" role="dialog">
+<!-- Drag Handle Indicator (Mobile) -->
+<div aria-hidden="true" class="w-9 h-1 bg-strong-rim rounded-full mx-auto -mt-1 sm:hidden"></div>
+<!-- 1. Sheet Header -->
+<header class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 shrink-0 bg-elevated-slate border border-hairline-border rounded-xl flex items-center justify-center text-ceramic-primary" data-icon="public">
+<span class="material-symbols-outlined text-[22px]">public</span>
+</div>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md text-ceramic-primary" id="lobby-title">Online · Tic Tac Toe</h1>
+<p class="font-body-md text-body-md text-brushed-pewter">Play with anyone over the internet</p>
+</div>
+</div>
+<button aria-label="Close lobby" class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-icon="close" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</header>
+<!-- 2. State Preview — Room Waiting -->
+<section aria-label="Room waiting status" class="flex flex-col gap-3">
+<div class="bg-obsidian-canvas border border-hairline-border rounded-2xl p-4 flex items-center justify-between gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-mono text-label-mono text-brushed-pewter uppercase">Room code</span>
+<span class="font-label-mono text-[30px] leading-[34px] font-semibold tracking-widest tabular-nums text-ceramic-primary" id="room-code-value">A7K9M2</span>
+</div>
+<button aria-label="Copy room code" class="w-10 h-10 shrink-0 bg-anodized-card border border-hairline-border rounded-xl flex items-center justify-center text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary active:scale-[0.97] transition-transform duration-75" data-icon="content_copy" id="copy-code-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="copy-icon">content_copy</span>
+</button>
+</div>
+<!-- Indeterminate Linear Scan Progress Bar -->
+<div class="flex flex-col gap-2 px-0.5">
+<div class="w-full h-[3px] bg-elevated-slate rounded-[2px] overflow-hidden">
+<div class="h-full w-1/3 bg-signal-amber rounded-[2px] animate-scan"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-[13px] leading-[18px] text-brushed-pewter">Waiting for opponent to join</span>
+<span class="font-label-mono text-label-mono text-slate-ash tabular-nums">SYNC</span>
+</div>
+</div>
+<!-- Secondary Outlined Cancel Button -->
+<button class="w-full h-11 bg-anodized-card border border-strong-rim rounded-xl font-button-label text-button-label text-ceramic-primary hover:bg-elevated-slate active:scale-[0.97] transition-transform duration-75" type="button">
+        Cancel
+      </button>
+</section>
+<!-- 3. Create / Join Split Actions -->
+<section aria-label="Room actions" class="grid grid-cols-2 gap-3">
+<button class="bg-anodized-card border border-hairline-border rounded-2xl p-4 flex flex-col items-start gap-3 text-left hover:bg-elevated-slate active:scale-[0.97] transition-transform duration-75" type="button">
+<div class="w-9 h-9 bg-elevated-slate border border-hairline-border rounded-xl flex items-center justify-center text-ceramic-primary" data-icon="add_box">
+<span class="material-symbols-outlined text-[20px]">add_box</span>
+</div>
+<span class="font-title-card text-title-card text-ceramic-primary">Create room</span>
+</button>
+<button class="bg-anodized-card border border-hairline-border rounded-2xl p-4 flex flex-col items-start gap-3 text-left hover:bg-elevated-slate active:scale-[0.97] transition-transform duration-75" type="button">
+<div class="w-9 h-9 bg-elevated-slate border border-hairline-border rounded-xl flex items-center justify-center text-ceramic-primary" data-icon="login">
+<span class="material-symbols-outlined text-[20px]">login</span>
+</div>
+<span class="font-title-card text-title-card text-ceramic-primary">Join room</span>
+</button>
+</section>
+<!-- 4. Loading Skeleton State Section -->
+<section aria-label="Connection skeleton state" class="border-t border-hairline-border pt-4 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Connecting...</span>
+<span class="font-label-mono text-label-mono text-slate-ash">MATCHMAKING</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="h-14 rounded-xl border border-hairline-border skeleton-matte p-3 flex flex-col justify-between">
+<div class="w-12 h-2 bg-elevated-slate rounded-[2px]"></div>
+<div class="w-20 h-2.5 bg-elevated-slate rounded-[2px]"></div>
+</div>
+<div class="h-14 rounded-xl border border-hairline-border skeleton-matte p-3 flex flex-col justify-between">
+<div class="w-14 h-2 bg-elevated-slate rounded-[2px]"></div>
+<div class="w-16 h-2.5 bg-elevated-slate rounded-[2px]"></div>
+</div>
+</div>
+</section>
+</main>
+<script>
+    const copyBtn = document.getElementById('copy-code-btn');
+    const copyIcon = document.getElementById('copy-icon');
+    const roomCode = document.getElementById('room-code-value').textContent.trim();
+
+    copyBtn.addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(roomCode).catch(() => {});
+      }
+      copyIcon.textContent = 'check';
+      copyIcon.classList.add('text-toned-sage');
+      setTimeout(() => {
+        copyIcon.textContent = 'content_copy';
+        copyIcon.classList.remove('text-toned-sage');
+      }, 1500);
+    });
+  </script>
+</body></html>

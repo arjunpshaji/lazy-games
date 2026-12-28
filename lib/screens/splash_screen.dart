@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lazy_games/theme/app_theme.dart';
-import 'package:lazy_games/utils/responsive_layout.dart';
-import 'package:lazy_games/widgets/liquid_glass_background.dart';
-import 'package:lottie/lottie.dart';
+import 'package:lazy_games/widgets/app_progress_bar.dart';
+import 'package:lazy_games/widgets/precision_background.dart';
 
+/// Precision boot screen replacing the glowing Orbitron + Lottie splash.
+/// Displays a calm brand mark, wordmark, and stepped determinate progress bar.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -15,34 +15,47 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _opacityAnimation;
-  Timer? _timer;
+  late final AnimationController _entryController;
+  late final Animation<double> _fade;
+  late final Animation<Offset> _slide;
+  Timer? _stepTimer;
+  Timer? _navTimer;
+
+  int _stepIndex = 0;
+  static const List<(double, String)> _bootSteps = [
+    (0.28, 'Initializing audio engine'),
+    (0.64, 'Syncing game suite'),
+    (1.0, 'Ready'),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _entryController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 520),
     );
+    _fade = CurvedAnimation(parent: _entryController, curve: AppTheme.calmCurve);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(_fade);
 
-    _scaleAnimation = Tween<double>(
-      begin: 0.6,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+    _entryController.forward();
 
-    _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
-      ),
-    );
+    _stepTimer = Timer.periodic(const Duration(milliseconds: 520), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_stepIndex < _bootSteps.length - 1) {
+        setState(() => _stepIndex++);
+      } else {
+        timer.cancel();
+      }
+    });
 
-    _controller.forward();
-
-    _timer = Timer(const Duration(milliseconds: 2800), () {
+    _navTimer = Timer(const Duration(milliseconds: 1850), () {
       if (mounted) {
         Navigator.of(context).pushReplacementNamed('/home');
       }
@@ -51,86 +64,95 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _controller.dispose();
+    _stepTimer?.cancel();
+    _navTimer?.cancel();
+    _entryController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final (progress, statusText) = _bootSteps[_stepIndex];
+
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.obsidianCanvas,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const LiquidGlassBackground(),
-          // Background subtle grid
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.03,
-              child: CustomPaint(painter: BackgroundGridPainter()),
-            ),
-          ),
-
-          // Logo & Title
-          Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, child) {
-                final isMobile = ResponsiveLayout.isMobile(context);
-                final lottieSize = isMobile ? 220.0 : 380.0;
-
-                return Opacity(
-                  opacity: _opacityAnimation.value,
-                  child: Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Lottie.asset(
-                          'assets/lottie/puzzle_loader.json',
-                          height: lottieSize,
-                          width: lottieSize,
-                        ),
-                        const SizedBox(height: 32),
-                        // Title
-                        Text(
-                          'LAZY GAMES',
-                          style: GoogleFonts.orbitron(
-                            textStyle: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
-                                ?.copyWith(
-                                  fontSize: 32,
-                                  letterSpacing: 4,
-                                  fontWeight: FontWeight.w900,
-                                  shadows: [
-                                    const Shadow(
-                                      color: AppTheme.neonCyan,
-                                      blurRadius: 15,
-                                    ),
-                                    const Shadow(
-                                      color: AppTheme.neonViolet,
-                                      blurRadius: 25,
-                                    ),
-                                  ],
+          const PrecisionBackground(),
+          SafeArea(
+            child: Center(
+              child: FadeTransition(
+                opacity: _fade,
+                child: SlideTransition(
+                  position: _slide,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppTheme.anodizedCard,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppTheme.borderStrong,
+                                  width: 1,
                                 ),
+                              ),
+                              child: const _MonolithMark(),
+                            ),
                           ),
-                        ),
-                        Text(
-                          'A MIND GAMES SUITE',
-                          style: TextStyle(
-                            color: AppTheme.textSecondary.withOpacity(0.8),
-                            fontSize: 14,
-                            letterSpacing: 3,
-                            fontWeight: FontWeight.w500,
+                          const SizedBox(height: 24),
+                          Text(
+                            'Lazy Games',
+                            textAlign: TextAlign.center,
+                            style: AppTheme.displayLgMobile,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Text(
+                            '13 mind and board games',
+                            textAlign: TextAlign.center,
+                            style: AppTheme.bodyMd.copyWith(
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 40),
+                          AppProgressBar(
+                            value: progress,
+                            label: statusText,
+                            showPercent: true,
+                            color: progress >= 1.0
+                                ? AppTheme.success
+                                : AppTheme.accent,
+                            height: 3,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              },
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              top: false,
+              child: Text(
+                'Local · Wi-Fi · Online',
+                textAlign: TextAlign.center,
+                style: AppTheme.mono(fontSize: 11, color: AppTheme.textMuted),
+              ),
             ),
           ),
         ],
@@ -139,22 +161,35 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class BackgroundGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 1;
+/// Minimal geometric 3x3 precision grid logo mark.
+class _MonolithMark extends StatelessWidget {
+  const _MonolithMark();
 
-    double gridStep = 40.0;
-    for (double x = 0; x < size.width; x += gridStep) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += gridStep) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(3, (row) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(3, (col) {
+            final isAccent = row == 1 && col == 1;
+            final isMuted = (row + col).isOdd;
+            return Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: isAccent
+                    ? AppTheme.accent
+                    : isMuted
+                        ? AppTheme.borderStrong
+                        : AppTheme.textPrimary,
+                borderRadius: BorderRadius.circular(2.5),
+              ),
+            );
+          }),
+        );
+      }),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

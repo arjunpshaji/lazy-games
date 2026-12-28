@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lottie/lottie.dart';
 import 'glass_button.dart';
-import 'glass_container.dart';
 
+/// Restrained Monolith Precision match-complete overlay.
+/// Removes neon text shadows, glowing pink/cyan borders, and full-screen fireworks
+/// noise in favor of a calm matte dialog with clean hierarchy.
 class WinOverlay extends StatelessWidget {
   final bool isVisible;
   final String title;
   final String subtitle;
   final VoidCallback? onPlayAgain;
-  /// When true, hides Play Again and shows 'Waiting for host to restart...' instead.
-  /// Set when the local player is the non-host in a LAN or online session.
   final bool isOnlineOrNetworkGuest;
 
   const WinOverlay({
     super.key,
     required this.isVisible,
-    this.title = 'CONGRATULATIONS!',
+    this.title = 'Session complete',
     required this.subtitle,
     this.onPlayAgain,
     this.isOnlineOrNetworkGuest = false,
@@ -26,14 +26,14 @@ class WinOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 600),
-      switchInCurve: Curves.easeOutBack,
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: AppTheme.calmCurve,
       switchOutCurve: Curves.easeIn,
       transitionBuilder: (child, animation) {
         return FadeTransition(
           opacity: animation,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.9, end: 1.0).animate(animation),
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
             child: child,
           ),
         );
@@ -43,26 +43,12 @@ class WinOverlay extends StatelessWidget {
               key: const ValueKey('win_overlay_content'),
               alignment: Alignment.center,
               children: [
-                // 1. Blur and Dark Background Overlay
                 Positioned.fill(
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-                    child: Container(
-                      color: AppTheme.darkBackground.withOpacity(0.75),
-                    ),
+                    filter: ImageFilter.blur(sigmaX: 6.0, sigmaY: 6.0),
+                    child: const ColoredBox(color: AppTheme.modalBarrier),
                   ),
                 ),
-
-                // 2. Crackers Lottie Animation in Background
-                Positioned.fill(
-                  child: Lottie.asset(
-                    'assets/lottie/crackers.json',
-                    fit: BoxFit.cover,
-                    repeat: true,
-                  ),
-                ),
-
-                // 3. Central Card — orientation-aware layout
                 SafeArea(
                   child: OrientationBuilder(
                     builder: (context, orientation) {
@@ -75,17 +61,17 @@ class WinOverlay extends StatelessWidget {
                           ),
                           child: Container(
                             constraints: BoxConstraints(
-                              maxWidth: isLandscape ? 600 : 400,
+                              maxWidth: isLandscape ? 520 : 360,
                             ),
-                            child: GlassContainer(
-                              elevation: GlassElevation.high,
-                              borderColor: AppTheme.neonCyan.withOpacity(0.35),
-                              borderRadius: 28,
-                              padding: EdgeInsets.all(isLandscape ? 16 : 28),
-                              child: isLandscape
-                                  ? _buildLandscapeContent(context)
-                                  : _buildPortraitContent(context),
+                            padding: EdgeInsets.all(isLandscape ? 20 : 28),
+                            decoration: AppTheme.panelDecoration(
+                              color: AppTheme.graphitePanel,
+                              borderColor: AppTheme.borderStrong,
+                              borderRadius: AppTheme.radiusSheet,
                             ),
+                            child: isLandscape
+                                ? _buildLandscapeContent(context)
+                                : _buildPortraitContent(context),
                           ),
                         ),
                       );
@@ -98,38 +84,55 @@ class WinOverlay extends StatelessWidget {
     );
   }
 
-  /// Portrait: trophy stacked above text and buttons.
   Widget _buildPortraitContent(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Center(
-          child: Lottie.asset(
-            'assets/lottie/trophy.json',
-            width: 180,
-            height: 180,
-            repeat: true,
+          child: Container(
+            width: 88,
+            height: 88,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppTheme.successSoft,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppTheme.success.withValues(alpha: 0.35),
+                width: 1,
+              ),
+            ),
+            child: Lottie.asset(
+              'assets/lottie/trophy.json',
+              repeat: false,
+            ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         ..._textContent(),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         ..._buttons(context),
       ],
     );
   }
 
-  /// Landscape: trophy on the left, text + buttons on the right.
   Widget _buildLandscapeContent(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Lottie.asset(
-          'assets/lottie/trophy.json',
-          width: 110,
-          height: 110,
-          repeat: true,
+        Container(
+          width: 80,
+          height: 80,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppTheme.successSoft,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: AppTheme.success.withValues(alpha: 0.35),
+              width: 1,
+            ),
+          ),
+          child: Lottie.asset('assets/lottie/trophy.json', repeat: false),
         ),
         const SizedBox(width: 20),
         Expanded(
@@ -149,72 +152,71 @@ class WinOverlay extends StatelessWidget {
 
   List<Widget> _textContent() {
     return [
-      Text(
-        title,
-        textAlign: TextAlign.center,
-        style: AppTheme.headlineMd.copyWith(
-          fontSize: 26,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.5,
-          color: AppTheme.neonPink,
-          shadows: [
-            Shadow(color: AppTheme.neonPink.withOpacity(0.65), blurRadius: 16),
-          ],
+      Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppTheme.successSoft,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            'Result',
+            style: AppTheme.mono(fontSize: 11, color: AppTheme.success),
+          ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
+      Text(
+        _normalizeTitle(title),
+        textAlign: TextAlign.center,
+        style: AppTheme.headlineMd.copyWith(fontSize: 22),
+      ),
+      const SizedBox(height: 6),
       Text(
         subtitle,
         textAlign: TextAlign.center,
-        style: AppTheme.bodyLg.copyWith(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: AppTheme.neonCyan,
-          shadows: [
-            Shadow(color: AppTheme.neonCyan.withOpacity(0.5), blurRadius: 10),
-          ],
-        ),
+        style: AppTheme.bodyMd.copyWith(color: AppTheme.textSecondary),
       ),
     ];
+  }
+
+  String _normalizeTitle(String raw) {
+    final cleaned = raw.replaceAll('!', '').trim();
+    if (cleaned.toUpperCase() == 'CONGRATULATIONS') {
+      return 'Match complete';
+    }
+    return cleaned;
   }
 
   List<Widget> _buttons(BuildContext context) {
     if (!isOnlineOrNetworkGuest && onPlayAgain != null) {
       return [
         GlassButton(
-          label: const Text('PLAY AGAIN'),
-          color: AppTheme.neonViolet,
+          label: const Text('Play again'),
+          icon: const Icon(Icons.replay_rounded),
           onPressed: onPlayAgain,
           isPrimary: true,
         ),
         const SizedBox(height: 10),
         GlassButton(
-          label: const Text('MAIN MENU'),
-          color: AppTheme.neonCyan,
-          onPressed: () => Navigator.of(context).pop(),
-          isPrimary: false,
-        ),
-      ];
-    } else {
-      return [
-        Text(
-          isOnlineOrNetworkGuest
-              ? 'Waiting for host to restart...'
-              : 'Waiting for host to restart...',
-          textAlign: TextAlign.center,
-          style: AppTheme.bodyMd.copyWith(
-            color: AppTheme.textSecondary,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-        const SizedBox(height: 12),
-        GlassButton(
-          label: const Text('MAIN MENU'),
-          color: AppTheme.neonCyan,
+          label: const Text('Back to games'),
           onPressed: () => Navigator.of(context).pop(),
           isPrimary: false,
         ),
       ];
     }
+    return [
+      Text(
+        'Waiting for host to start a new round',
+        textAlign: TextAlign.center,
+        style: AppTheme.bodySm.copyWith(color: AppTheme.textMuted),
+      ),
+      const SizedBox(height: 14),
+      GlassButton(
+        label: const Text('Back to games'),
+        onPressed: () => Navigator.of(context).pop(),
+        isPrimary: false,
+      ),
+    ];
   }
 }

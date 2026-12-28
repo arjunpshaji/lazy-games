@@ -3,11 +3,9 @@ import 'package:lazy_games/providers/minesweeper_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/app_skeleton.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/lottie_loader.dart';
 import 'package:provider/provider.dart';
-
-import 'package:lazy_games/widgets/animated_neon_container.dart';
 
 class MinesweeperScreen extends StatefulWidget {
   const MinesweeperScreen({super.key});
@@ -19,7 +17,7 @@ class MinesweeperScreen extends StatefulWidget {
 class _MinesweeperScreenState extends State<MinesweeperScreen> {
   late NetworkManager _netManager;
   late MinesweeperProvider _provider;
-  bool _tapToFlag = false; // Mobile-friendly toggle
+  bool _tapToFlag = false;
   bool _netInitialized = false;
 
   @override
@@ -68,7 +66,6 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
       final wasFirstTap = !_provider.firstTapDone;
       _provider.revealCell(index);
 
-      // Sound feedback
       if (_provider.isGameOver) {
         AudioService.instance.mineExplode();
       } else {
@@ -77,7 +74,6 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
 
       if (_netManager.isConnected) {
         if (wasFirstTap) {
-          // Wait briefly for isolate board generation to complete, then sync it
           Future.delayed(const Duration(milliseconds: 100), () {
             if (!mounted) return;
             _netManager.sendMessage('ms_setup', {
@@ -110,57 +106,33 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
     final provider = Provider.of<MinesweeperProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
 
+    final totalSafe = (100 - provider.numMines).clamp(1, 100);
+    final safeRevealed = provider.grid
+        .where((c) => c.isRevealed && !c.isMine)
+        .length;
+
     Widget statusWidget;
     if (provider.isGameOver) {
-      statusWidget = AnimatedNeonContainer(
-        color: AppTheme.neonPink,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: const Text(
-          'BOOM! GAME OVER',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.white,
-          ),
-        ),
-      );
+      statusWidget = _statusPill('Mine detonated', AppTheme.danger);
     } else if (provider.isWon) {
-      statusWidget = AnimatedNeonContainer(
-        color: AppTheme.neonGreen,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: const Text(
-          'MINES CLEARED!',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.white,
-          ),
-        ),
-      );
+      statusWidget = _statusPill('Sector cleared', AppTheme.success);
     } else {
-      statusWidget = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.flag, color: AppTheme.neonGreen, size: 20),
-          const SizedBox(width: 6),
-          Text(
-            'Flags: ${provider.flaggedCount} / ${provider.numMines}',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.white70,
-            ),
-          ),
-        ],
+      statusWidget = _statusPill(
+        'Flags ${provider.flaggedCount} / ${provider.numMines}',
+        AppTheme.accent,
       );
     }
 
     return GameShell(
       title: 'Minesweeper',
       rules:
-          'Tap a cell to reveal it. Numbers represent surrounding mines. Long press a cell (or toggle Flag Mode below) to flag suspected mines. Clear all safe cells to win.',
+          'Tap a cell to reveal it. Numbers count adjacent mines. Long press (or toggle Flag mode) to mark suspected mines. Clear all safe cells to win.',
       statusWidget: statusWidget,
+      progressValue: provider.isLoading ? null : safeRevealed / totalSafe,
+      progressLabel: provider.isLoading ? 'Generating minefield' : 'Safe cells cleared',
+      progressTrailing: provider.isLoading ? null : '$safeRevealed / $totalSafe',
       isWinner: provider.isWon,
-      winSubtitle: 'YOU CLEARED THE BOARD!',
+      winSubtitle: 'All safe cells revealed',
       onReset: () {
         provider.setupGame();
         if (netManager.isConnected) {
@@ -168,33 +140,32 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
         }
       },
       child: provider.isLoading
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(40.0),
-                child: LottieLoader(size: 220),
-              ),
+          ? const AppBoardSkeleton(
+              crossAxisCount: 10,
+              spacing: 2,
+              cellRadius: 4,
+              showToolbar: true,
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 10x10 Grid
                 if (provider.grid.isNotEmpty)
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.white10),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      clipBehavior: Clip.antiAlias,
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: AppTheme.panelDecoration(
+                      color: AppTheme.graphitePanel,
+                      borderRadius: AppTheme.radiusCard,
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: 1,
                       child: GridView.builder(
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 10,
-                              crossAxisSpacing: 1.5,
-                              mainAxisSpacing: 1.5,
-                            ),
+                          crossAxisCount: 10,
+                          crossAxisSpacing: 2,
+                          mainAxisSpacing: 2,
+                        ),
                         itemCount: 100,
                         itemBuilder: (context, index) {
                           final cell = provider.grid[index];
@@ -202,7 +173,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                             onTap: () => _onCellTap(index),
                             onLongPress: () => _onCellLongPress(index),
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 150),
+                              duration: AppTheme.motionFast,
                               decoration: _getCellDecoration(cell),
                               alignment: Alignment.center,
                               child: _buildCellContent(cell),
@@ -212,86 +183,138 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Flag Mode Toggle for mobile convenience
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FilterChip(
-                      label: Row(
-                        children: [
-                          Icon(
-                            Icons.flag,
-                            size: 18,
-                            color: _tapToFlag
-                                ? AppTheme.neonGreen
-                                : AppTheme.textSecondary,
-                          ),
-                          const SizedBox(width: 6),
-                          const Text('Flag Mode'),
-                        ],
-                      ),
-                      selected: _tapToFlag,
-                      selectedColor: AppTheme.neonGreen.withOpacity(0.15),
-                      checkmarkColor: AppTheme.neonGreen,
-                      onSelected: (val) {
-                        setState(() {
-                          _tapToFlag = val;
-                        });
-                      },
+                // Precision Flag Mode segmented toggle
+                GestureDetector(
+                  onTap: () => setState(() => _tapToFlag = !_tapToFlag),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
                     ),
-                  ],
+                    decoration: BoxDecoration(
+                      color: _tapToFlag
+                          ? AppTheme.accentSoft
+                          : AppTheme.graphitePanel,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                      border: Border.all(
+                        color: _tapToFlag
+                            ? AppTheme.accent
+                            : AppTheme.borderStrong,
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _tapToFlag
+                              ? Icons.flag_rounded
+                              : Icons.flag_outlined,
+                          size: 18,
+                          color: _tapToFlag
+                              ? AppTheme.accent
+                              : AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _tapToFlag ? 'Flag mode active' : 'Tap to reveal',
+                          style: AppTheme.buttonLabel.copyWith(
+                            fontSize: 13,
+                            color: _tapToFlag
+                                ? AppTheme.accent
+                                : AppTheme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
     );
   }
 
+  Widget _statusPill(String text, Color dotColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+      decoration: AppTheme.panelDecoration(
+        color: AppTheme.anodizedCard,
+        borderRadius: AppTheme.radiusChip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: AppTheme.mono(fontSize: 12, color: AppTheme.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
   BoxDecoration _getCellDecoration(MinesweeperCell cell) {
     if (cell.isRevealed) {
       if (cell.isMine) {
-        return const BoxDecoration(
-          color: AppTheme.neonPink,
-          borderRadius: BorderRadius.zero,
+        return BoxDecoration(
+          color: AppTheme.danger,
+          borderRadius: BorderRadius.circular(4),
         );
       }
       return BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
-        border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
-        borderRadius: BorderRadius.zero,
+        color: AppTheme.obsidianCanvas,
+        border: Border.all(color: AppTheme.borderHairline, width: 0.6),
+        borderRadius: BorderRadius.circular(4),
       );
     }
 
     return BoxDecoration(
-      color: AppTheme.cardBackground,
-      border: Border.all(color: Colors.white.withOpacity(0.18), width: 0.5),
+      color: cell.isFlagged ? AppTheme.elevatedSlate : AppTheme.anodizedCard,
+      border: Border.all(
+        color: cell.isFlagged
+            ? AppTheme.danger.withValues(alpha: 0.55)
+            : AppTheme.borderStrong,
+        width: 0.8,
+      ),
+      borderRadius: BorderRadius.circular(4),
     );
   }
 
   Widget _buildCellContent(MinesweeperCell cell) {
     if (!cell.isRevealed) {
       if (cell.isFlagged) {
-        return const Icon(Icons.flag, color: AppTheme.neonGreen, size: 18);
+        return const Icon(Icons.flag_rounded, color: AppTheme.danger, size: 15);
       }
       return const SizedBox.shrink();
     }
 
     if (cell.isMine) {
-      return const Icon(Icons.dangerous, color: Colors.white, size: 18);
+      return const Icon(
+        Icons.close_rounded,
+        color: AppTheme.obsidianCanvas,
+        size: 16,
+      );
     }
 
     if (cell.neighborMines > 0) {
-      Color numColor = AppTheme.neonCyan;
-      if (cell.neighborMines == 2) numColor = AppTheme.neonGreen;
-      if (cell.neighborMines == 3) numColor = AppTheme.neonPink;
-      if (cell.neighborMines >= 4) numColor = AppTheme.neonViolet;
+      Color numColor = AppTheme.info;
+      if (cell.neighborMines == 2) numColor = AppTheme.success;
+      if (cell.neighborMines == 3) numColor = AppTheme.warning;
+      if (cell.neighborMines >= 4) numColor = AppTheme.danger;
 
       return Text(
         '${cell.neighborMines}',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
+        style: AppTheme.mono(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
           color: numColor,
         ),
       );

@@ -1,0 +1,50 @@
+{
+  "projectId": "17076027148405243222",
+  "title": "Lazy Games — Monolith Precision",
+  "designSystem": {
+    "name": "assets/a227afdf857449ba81aefc9dc942deb3",
+    "displayName": "Monolith Precision",
+    "theme": "DARK",
+    "palette": {
+      "obsidianCanvas": "#0E1012",
+      "graphitePanel": "#14171B",
+      "anodizedCard": "#1A1E23",
+      "elevatedSlate": "#22272E",
+      "hairlineBorder": "#2A3038",
+      "strongRim": "#3A424D",
+      "textPrimary": "#ECEEF0",
+      "textSecondary": "#9BA3AC",
+      "textMuted": "#767F8A",
+      "accent": "#D9823B",
+      "success": "#5FA882",
+      "danger": "#C95B55",
+      "warning": "#D49A4A",
+      "info": "#6E92AC"
+    },
+    "fonts": {
+      "headline": "Space Grotesk",
+      "body": "Plus Jakarta Sans",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "screens": [
+    {
+      "id": "c95bae556d964f668f433ed8f86a5784",
+      "title": "Lazy Games — Home Catalog",
+      "deviceType": "MOBILE",
+      "localFile": ".stitch/designs/home_catalog.html"
+    },
+    {
+      "id": "6e6ef72621724a8cab50872386cdfc43",
+      "title": "Lazy Games — Sudoku Gameplay",
+      "deviceType": "MOBILE",
+      "localFile": ".stitch/designs/sudoku_gameplay.html"
+    },
+    {
+      "id": "cc8ff67a5fee4a4789ce598e75cf66c7",
+      "title": "Lazy Games — Online Lobby Modal",
+      "deviceType": "MOBILE",
+      "localFile": ".stitch/designs/online_lobby_modal.html"
+    }
+  ]
+}

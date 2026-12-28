@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
 
+/// Precision matte toast notifications with semantic hairline borders.
+/// Fixes the previous bug where every toast (including success/info) used pink fill.
 class AppSnackBar {
   static void showError(BuildContext context, String message) {
     _show(
       context: context,
       message: message,
-      borderColor: AppTheme.neonPink,
-      icon: Icons.error_outline,
-      iconColor: AppTheme.neonPink,
+      accentColor: AppTheme.danger,
+      icon: Icons.error_outline_rounded,
     );
   }
 
@@ -17,9 +17,8 @@ class AppSnackBar {
     _show(
       context: context,
       message: message,
-      borderColor: AppTheme.neonGreen,
-      icon: Icons.check_circle_outline,
-      iconColor: AppTheme.neonGreen,
+      accentColor: AppTheme.success,
+      icon: Icons.check_circle_outline_rounded,
     );
   }
 
@@ -27,18 +26,16 @@ class AppSnackBar {
     _show(
       context: context,
       message: message,
-      borderColor: AppTheme.neonCyan,
-      icon: Icons.info_outline,
-      iconColor: AppTheme.neonCyan,
+      accentColor: AppTheme.info,
+      icon: Icons.info_outline_rounded,
     );
   }
 
   static void _show({
     required BuildContext context,
     required String message,
-    required Color borderColor,
+    required Color accentColor,
     required IconData icon,
-    required Color iconColor,
   }) {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     scaffoldMessenger.hideCurrentSnackBar();
@@ -49,53 +46,37 @@ class AppSnackBar {
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
-        margin: EdgeInsets.only(
-          bottom:
-              MediaQuery.of(context).size.height -
-              MediaQuery.of(context).padding.top -
-              80,
-          left: 16,
-          right: 16,
-        ),
-        dismissDirection: DismissDirection.up,
-        duration: const Duration(seconds: 4),
-        content: GlassContainer(
-          borderRadius: 16,
-          borderWidth: 1.5,
-          borderColor: borderColor.withOpacity(0.5),
-          fillColor: AppTheme.neonPink.withOpacity(0.4),
-          elevation: GlassElevation.medium,
-          primaryColor: borderColor,
-          boxShadow: [
-            BoxShadow(
-              color: borderColor.withOpacity(0.08),
-              blurRadius: 16,
-              spreadRadius: 2,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        duration: const Duration(seconds: 3),
+        content: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.graphitePanel,
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            border: Border.all(
+              color: accentColor.withValues(alpha: 0.55),
+              width: 1,
             ),
-          ],
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: iconColor.withOpacity(0.2),
-                    width: 1,
-                  ),
+                  color: accentColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: Icon(icon, color: accentColor, size: 16),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                  style: AppTheme.bodyMd.copyWith(
+                    color: AppTheme.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

@@ -3,7 +3,6 @@ import 'package:lazy_games/providers/zip_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
 import 'package:provider/provider.dart';
 
 class ZipScreen extends StatefulWidget {
@@ -15,7 +14,6 @@ class ZipScreen extends StatefulWidget {
 
 class _ZipScreenState extends State<ZipScreen> {
   bool _initialized = false;
-  // Key for the grid widget so we can hit-test local positions.
   final GlobalKey _gridKey = GlobalKey();
   String? _feedbackMessage;
 
@@ -32,7 +30,6 @@ class _ZipScreenState extends State<ZipScreen> {
     }
   }
 
-  // Convert a global drag offset to a cell index in the grid.
   int? _offsetToCell(Offset globalPos, ZipProvider provider) {
     final RenderBox? box =
         _gridKey.currentContext?.findRenderObject() as RenderBox?;
@@ -50,22 +47,19 @@ class _ZipScreenState extends State<ZipScreen> {
 
   void _updateFeedback(ZipProvider provider) {
     if (provider.path.isEmpty) {
-      setState(() => _feedbackMessage = "Start drawing from '1'!");
+      setState(() => _feedbackMessage = 'Start drawing from 1');
       return;
     }
 
-    final size = provider.gridSize;
-    final total = size * size;
+    final total = provider.gridSize * provider.gridSize;
     final path = provider.path;
     final endpoints = provider.endpoints;
 
-    // Check starting point
     if (path.first != endpoints.first) {
-      setState(() => _feedbackMessage = "The path must start at '1'!");
+      setState(() => _feedbackMessage = 'Path must begin at 1');
       return;
     }
 
-    // Check unvisited endpoints
     final unvisited = <int>[];
     for (int i = 0; i < endpoints.length; i++) {
       if (!path.contains(endpoints[i])) {
@@ -73,11 +67,12 @@ class _ZipScreenState extends State<ZipScreen> {
       }
     }
     if (unvisited.isNotEmpty) {
-      setState(() => _feedbackMessage = "Visit all numbers! Missing: ${unvisited.join(', ')}");
+      setState(
+        () => _feedbackMessage = 'Missing stops: ${unvisited.join(', ')}',
+      );
       return;
     }
 
-    // Check order of endpoints
     int lastIdx = -1;
     bool inOrder = true;
     for (final ep in endpoints) {
@@ -91,63 +86,64 @@ class _ZipScreenState extends State<ZipScreen> {
       }
     }
     if (!inOrder) {
-      setState(() => _feedbackMessage = "Connect numbers in order: 1 ➔ 2 ➔ 3...");
+      setState(() => _feedbackMessage = 'Connect numbered stops in order');
       return;
     }
 
-    // Check coverage
     if (path.length < total) {
-      setState(() => _feedbackMessage = "All squares must be touched! Cover every cell.");
+      setState(() => _feedbackMessage = 'Every square must be covered');
       return;
     }
 
-    // Winner!
     setState(() => _feedbackMessage = null);
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<ZipProvider>(context);
+    final total = provider.gridSize * provider.gridSize;
 
-    Widget statusWidget;
-    if (provider.isWinner) {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonGreen,
-        borderRadius: 20,
-        child: const Text(
-          'PATH COMPLETE! ✅',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.white,
+    final statusWidget = Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      decoration: AppTheme.panelDecoration(
+        color: AppTheme.anodizedCard,
+        borderRadius: AppTheme.radiusChip,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: provider.isWinner ? AppTheme.success : AppTheme.accent,
+              shape: BoxShape.circle,
+            ),
           ),
-        ),
-      );
-    } else {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: AppTheme.neonCyan.withOpacity(0.4),
-        borderRadius: 20,
-        child: Text(
-          'Cells covered: ${provider.path.length} / ${provider.gridSize * provider.gridSize}',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+          const SizedBox(width: 8),
+          Text(
+            provider.isWinner
+                ? 'Path complete'
+                : 'Connect 1 to ${provider.endpoints.length} in order',
+            style: AppTheme.mono(
+              fontSize: 12,
+              color: provider.isWinner ? AppTheme.success : AppTheme.textPrimary,
+            ),
           ),
-        ),
-      );
-    }
+        ],
+      ),
+    );
 
     return GameShell(
       title: 'Zip',
       rules:
-          'Draw a continuous path starting from 1, visiting each numbered stop in order (1→2→3…), '
-          'and covering EVERY cell in the grid. Drag to draw; backtrack by dragging over visited cells. '
-          'Tap "Reset Path" to start over.',
+          'Draw a continuous path starting from 1, visiting each numbered stop in order, and covering every cell in the grid. Drag backwards to undo.',
       statusWidget: statusWidget,
+      progressValue: total == 0 ? 0 : provider.path.length / total,
+      progressLabel: 'Cells covered',
+      progressTrailing: '${provider.path.length} / $total',
       isWinner: provider.isWinner,
-      winSubtitle: 'PATH COMPLETE!',
+      winSubtitle: 'Continuous path verified',
       isInProgress: provider.path.isNotEmpty && !provider.isWinner,
       onReset: () {
         provider.newGame(difficulty: provider.difficulty);
@@ -156,36 +152,41 @@ class _ZipScreenState extends State<ZipScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Difficulty selector
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: ['Easy', 'Medium', 'Hard'].map((diff) {
               final active = provider.difficulty == diff;
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: GestureDetector(
                   onTap: () {
                     provider.newGame(difficulty: diff);
                     setState(() => _feedbackMessage = null);
                   },
-                  child: GlassContainer(
+                  child: AnimatedContainer(
+                    duration: AppTheme.motionFast,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                      horizontal: 14,
+                      vertical: 7,
                     ),
-                    borderRadius: 24,
-                    borderColor: active
-                        ? AppTheme.neonCyan.withOpacity(0.6)
-                        : Colors.white.withOpacity(0.08),
-                    fillColor: active
-                        ? AppTheme.neonCyan.withOpacity(0.15)
-                        : Colors.white.withOpacity(0.02),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppTheme.elevatedSlate
+                          : AppTheme.anodizedCard,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusChip),
+                      border: Border.all(
+                        color: active
+                            ? AppTheme.accent.withValues(alpha: 0.7)
+                            : AppTheme.borderHairline,
+                      ),
+                    ),
                     child: Text(
                       diff,
-                      style: AppTheme.labelCaps.copyWith(
-                        color: active ? Colors.white : AppTheme.textSecondary,
-                        fontWeight:
-                            active ? FontWeight.bold : FontWeight.normal,
+                      style: AppTheme.buttonLabel.copyWith(
+                        fontSize: 13,
+                        color: active
+                            ? AppTheme.textPrimary
+                            : AppTheme.textSecondary,
                       ),
                     ),
                   ),
@@ -195,11 +196,12 @@ class _ZipScreenState extends State<ZipScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Grid
-          GlassContainer(
+          Container(
             padding: const EdgeInsets.all(10),
-            borderColor: AppTheme.neonCyan.withOpacity(0.2),
-            borderRadius: 16,
+            decoration: AppTheme.panelDecoration(
+              color: AppTheme.graphitePanel,
+              borderRadius: AppTheme.radiusCard,
+            ),
             child: AspectRatio(
               aspectRatio: 1,
               child: GestureDetector(
@@ -224,29 +226,28 @@ class _ZipScreenState extends State<ZipScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: provider.gridSize,
-                    mainAxisSpacing: 3,
-                    crossAxisSpacing: 3,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 4,
                   ),
-                  itemCount: provider.gridSize * provider.gridSize,
+                  itemCount: total,
                   itemBuilder: (context, index) {
                     final inPath = provider.path.contains(index);
                     final pathIdx = provider.path.indexOf(index);
-                    final isHead = provider.path.isNotEmpty &&
-                        provider.path.last == index;
+                    final isHead =
+                        provider.path.isNotEmpty && provider.path.last == index;
                     final epNum = provider.endpointNumber(index);
                     final isEndpoint = epNum != null;
 
                     Color cellColor;
                     if (isHead && inPath) {
-                      cellColor = AppTheme.neonCyan.withOpacity(0.8);
+                      cellColor = AppTheme.accent;
                     } else if (inPath) {
-                      // Gradient along path: lighter for more recent
-                      final ratio = pathIdx / provider.gridSize / provider.gridSize;
-                      cellColor = AppTheme.neonCyan.withOpacity(
-                        0.15 + ratio * 0.45,
+                      final ratio = pathIdx / total;
+                      cellColor = AppTheme.accent.withValues(
+                        alpha: 0.16 + ratio * 0.36,
                       );
                     } else {
-                      cellColor = Colors.white.withOpacity(0.04);
+                      cellColor = AppTheme.obsidianCanvas;
                     }
 
                     return Container(
@@ -257,34 +258,23 @@ class _ZipScreenState extends State<ZipScreen> {
                         ),
                         border: Border.all(
                           color: isEndpoint
-                              ? AppTheme.neonCyan
-                              : Colors.white.withOpacity(0.12),
-                          width: isEndpoint ? 2 : 0.5,
+                              ? (isHead
+                                  ? AppTheme.textPrimary
+                                  : AppTheme.accent)
+                              : AppTheme.borderHairline,
+                          width: isEndpoint ? 1.5 : 1.0,
                         ),
-                        boxShadow: isHead
-                            ? [
-                                BoxShadow(
-                                  color: AppTheme.neonCyan.withOpacity(0.6),
-                                  blurRadius: 10,
-                                ),
-                              ]
-                            : null,
                       ),
                       alignment: Alignment.center,
                       child: isEndpoint
                           ? Text(
                               '$epNum',
-                              style: TextStyle(
-                                fontSize: provider.gridSize <= 4 ? 22 : 16,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    color:
-                                        AppTheme.neonCyan.withOpacity(0.8),
-                                    blurRadius: 8,
-                                  ),
-                                ],
+                              style: AppTheme.mono(
+                                fontSize: provider.gridSize <= 4 ? 20 : 15,
+                                fontWeight: FontWeight.w600,
+                                color: isHead
+                                    ? AppTheme.obsidianCanvas
+                                    : AppTheme.textPrimary,
                               ),
                             )
                           : null,
@@ -294,44 +284,40 @@ class _ZipScreenState extends State<ZipScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Hint/Feedback message
           if (_feedbackMessage != null && !provider.isWinner) ...[
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppTheme.neonPink.withOpacity(0.08),
-                border: Border.all(
-                  color: AppTheme.neonPink.withOpacity(0.4),
-                  width: 1,
-                ),
-                borderRadius: BorderRadius.circular(12),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+              decoration: AppTheme.panelDecoration(
+                color: AppTheme.dangerSoft,
+                borderColor: AppTheme.danger.withValues(alpha: 0.45),
+                borderRadius: AppTheme.radiusChip,
               ),
               child: Text(
                 _feedbackMessage!,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+                style: AppTheme.bodySm.copyWith(color: AppTheme.textPrimary),
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
           ],
 
-          // Reset path button
           TextButton.icon(
             onPressed: () {
               provider.resetPath();
               setState(() => _feedbackMessage = null);
             },
-            icon: const Icon(Icons.undo, color: AppTheme.neonPink),
-            label: const Text(
-              'Reset Path',
-              style: TextStyle(color: AppTheme.neonPink),
+            icon: const Icon(
+              Icons.undo_rounded,
+              size: 18,
+              color: AppTheme.textSecondary,
+            ),
+            label: Text(
+              'Clear path',
+              style: AppTheme.buttonLabel.copyWith(
+                color: AppTheme.textSecondary,
+              ),
             ),
           ),
         ],
