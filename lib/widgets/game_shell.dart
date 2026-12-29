@@ -4,8 +4,9 @@ import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/app_progress_bar.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
+import 'package:lazy_games/widgets/glass_button.dart';
 import 'package:provider/provider.dart';
-import 'glass_button.dart';
 import 'precision_background.dart';
 import 'win_overlay.dart';
 
@@ -20,18 +21,9 @@ class GameShell extends StatefulWidget {
   final String? winTitle;
   final String? winSubtitle;
   final bool isInProgress;
-
-  /// Optional live completion ratio (`0.0..1.0`) rendered as a sleek
-  /// hairline progress bar right below the status telemetry row.
   final double? progressValue;
-
-  /// Optional concise label shown above [progressValue] (e.g. `Cells filled`).
   final String? progressLabel;
-
-  /// Optional right-aligned mono counter for [progressValue] (e.g. `24 / 81`).
   final String? progressTrailing;
-
-  /// Set to true when the game is an online (Supabase) session.
   final bool isOnlineGame;
 
   const GameShell({
@@ -99,7 +91,17 @@ class _GameShellState extends State<GameShell> {
         _netManager.sendMessage('reload_approve', {});
         widget.onReset?.call();
       } else {
-        _showApprovalPromptDialog(_netManager);
+        _showApproveDeclineDialog(
+          onDecline: () {
+            _dismissActiveDialog();
+            _netManager.sendMessage('reload_decline', {});
+          },
+          onApprove: () {
+            _dismissActiveDialog();
+            _netManager.sendMessage('reload_approve', {});
+            if (_netManager.role == NetworkRole.host) widget.onReset?.call();
+          },
+        );
       }
     } else if (type == 'reload_approve') {
       if (_isWaitingForApproval) {
@@ -129,30 +131,32 @@ class _GameShellState extends State<GameShell> {
       final type = data['type'];
       final sender = data['sender'] as String?;
       final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-
       if (sender == myRoleStr) return;
 
       if (type == 'reload_request') {
         if (_isWaitingForApproval) {
           _dismissActiveDialog();
           _isWaitingForApproval = false;
-          _roomManager.sendGameState({
-            'type': 'reload_approve',
-            'sender': myRoleStr,
-          });
-          if (_roomManager.role == OnlineRole.host) {
-            widget.onReset?.call();
-          }
+          _roomManager.sendGameState({'type': 'reload_approve', 'sender': myRoleStr});
+          if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
         } else {
-          _showOnlineApprovalPromptDialog();
+          _showApproveDeclineDialog(
+            onDecline: () {
+              _dismissActiveDialog();
+              _roomManager.sendGameState({'type': 'reload_decline', 'sender': myRoleStr});
+            },
+            onApprove: () {
+              _dismissActiveDialog();
+              _roomManager.sendGameState({'type': 'reload_approve', 'sender': myRoleStr});
+              if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
+            },
+          );
         }
       } else if (type == 'reload_approve') {
         if (_isWaitingForApproval) {
           _dismissActiveDialog();
           _isWaitingForApproval = false;
-          if (_roomManager.role == OnlineRole.host) {
-            widget.onReset?.call();
-          }
+          if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
         }
       } else if (type == 'reload_decline') {
         if (_isWaitingForApproval) {
@@ -172,7 +176,16 @@ class _GameShellState extends State<GameShell> {
         widget.onReset?.call();
         return;
       }
-      _initiateOnlineReloadFlow();
+      _isWaitingForApproval = true;
+      final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
+      _showWaitingDialog(
+        onCancel: () {
+          _dismissActiveDialog();
+          _roomManager.sendGameState({'type': 'reload_cancel', 'sender': myRoleStr});
+          _isWaitingForApproval = false;
+        },
+      );
+      _roomManager.sendGameState({'type': 'reload_request', 'sender': myRoleStr});
       return;
     }
     final netManager = Provider.of<NetworkManager>(context, listen: false);
@@ -180,28 +193,6 @@ class _GameShellState extends State<GameShell> {
       widget.onReset?.call();
       return;
     }
-    _initiateReloadFlow(netManager);
-  }
-
-  void _initiateOnlineReloadFlow() {
-    _isWaitingForApproval = true;
-    _showWaitingDialog(
-      onCancel: () {
-        _dismissActiveDialog();
-        final myRoleStr =
-            _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-        _roomManager.sendGameState({
-          'type': 'reload_cancel',
-          'sender': myRoleStr,
-        });
-        _isWaitingForApproval = false;
-      },
-    );
-    final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-    _roomManager.sendGameState({'type': 'reload_request', 'sender': myRoleStr});
-  }
-
-  void _initiateReloadFlow(NetworkManager netManager) {
     _isWaitingForApproval = true;
     _showWaitingDialog(
       onCancel: () {
@@ -214,6 +205,7 @@ class _GameShellState extends State<GameShell> {
   }
 
   Widget _dialogCard({required Widget child}) {
+    final c = galleryColors(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -222,10 +214,10 @@ class _GameShellState extends State<GameShell> {
           child: Container(
             constraints: const BoxConstraints(maxWidth: 380),
             padding: const EdgeInsets.all(24),
-            decoration: AppTheme.panelDecoration(
-              color: AppTheme.graphitePanel,
-              borderColor: AppTheme.borderStrong,
-              borderRadius: AppTheme.radiusSheet,
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
+              border: Border.all(color: c.borderStrong, width: 1),
             ),
             child: child,
           ),
@@ -235,10 +227,11 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _showWaitingDialog({required VoidCallback onCancel}) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
         return _dialogCard(
@@ -246,28 +239,13 @@ class _GameShellState extends State<GameShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Restart request sent',
-                style: AppTheme.headlineMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              const AppProgressBar(
-                value: null,
-                label: 'Waiting for opponent',
-                color: AppTheme.accent,
-                height: 3,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Your opponent needs to approve before the board resets.',
-                style: AppTheme.bodyMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
+              Text('Restart request sent', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 14),
+              const AppProgressBar(value: null, label: 'Waiting for opponent'),
+              const SizedBox(height: 20),
               GlassButton(
                 isPrimary: false,
-                color: AppTheme.danger,
+                color: c.accent,
                 label: const Text('Cancel request'),
                 onPressed: onCancel,
               ),
@@ -278,56 +256,15 @@ class _GameShellState extends State<GameShell> {
     );
   }
 
-  void _showApprovalPromptDialog(NetworkManager netManager) {
-    _showApproveDeclineDialog(
-      onDecline: () {
-        _dismissActiveDialog();
-        netManager.sendMessage('reload_decline', {});
-      },
-      onApprove: () {
-        _dismissActiveDialog();
-        netManager.sendMessage('reload_approve', {});
-        if (netManager.role == NetworkRole.host) {
-          widget.onReset?.call();
-        }
-      },
-    );
-  }
-
-  void _showOnlineApprovalPromptDialog() {
-    _showApproveDeclineDialog(
-      onDecline: () {
-        _dismissActiveDialog();
-        final myRoleStr =
-            _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-        _roomManager.sendGameState({
-          'type': 'reload_decline',
-          'sender': myRoleStr,
-        });
-      },
-      onApprove: () {
-        _dismissActiveDialog();
-        final myRoleStr =
-            _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-        _roomManager.sendGameState({
-          'type': 'reload_approve',
-          'sender': myRoleStr,
-        });
-        if (_roomManager.role == OnlineRole.host) {
-          widget.onReset?.call();
-        }
-      },
-    );
-  }
-
   void _showApproveDeclineDialog({
     required VoidCallback onDecline,
     required VoidCallback onApprove,
   }) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
         return _dialogCard(
@@ -335,29 +272,24 @@ class _GameShellState extends State<GameShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text('Restart match?', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 8),
               Text(
-                'Restart match?',
-                style: AppTheme.headlineMd,
-                textAlign: TextAlign.center,
+                'Your opponent wants to start a fresh board.',
+                style: bodyStyle(context, color: c.mutedText),
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Your opponent requested a fresh board. Approve to reset now.',
-                style: AppTheme.bodyMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               Row(
                 children: [
                   Expanded(
                     child: GlassButton(
                       isPrimary: false,
-                      color: AppTheme.danger,
+                      color: c.accent,
                       label: const Text('Decline'),
                       onPressed: onDecline,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: GlassButton(
                       isPrimary: true,
@@ -375,11 +307,12 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _showConnectionClosedDialog() {
+    final c = galleryColors(context);
     _dismissActiveDialog();
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
         return _dialogCard(
@@ -387,21 +320,16 @@ class _GameShellState extends State<GameShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Connection closed',
-                style: AppTheme.headlineMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
+              Text('Connection closed', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 8),
               Text(
                 'Your opponent left the room or disconnected.',
-                style: AppTheme.bodyMd,
-                textAlign: TextAlign.center,
+                style: bodyStyle(context, color: c.mutedText),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               GlassButton(
                 isPrimary: true,
-                label: const Text('Return to games'),
+                label: const Text('Back to games'),
                 onPressed: () {
                   _dismissActiveDialog();
                   Navigator.of(context).pop();
@@ -415,36 +343,30 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _showDeclinedDialog() {
+    final c = galleryColors(context);
     showDialog(
       context: context,
-      barrierColor: AppTheme.modalBarrier,
-      builder: (dialogContext) {
-        return _dialogCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Request declined',
-                style: AppTheme.headlineMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Your opponent declined the restart request.',
-                style: AppTheme.bodyMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              GlassButton(
-                isPrimary: true,
-                label: const Text('Continue'),
-                onPressed: () => Navigator.of(dialogContext).pop(),
-              ),
-            ],
-          ),
-        );
-      },
+      barrierColor: c.modalBarrier,
+      builder: (dialogContext) => _dialogCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Request declined', style: displayStyle(context, fontSize: 30)),
+            const SizedBox(height: 8),
+            Text(
+              'Your opponent chose to keep playing this board.',
+              style: bodyStyle(context, color: c.mutedText),
+            ),
+            const SizedBox(height: 20),
+            GlassButton(
+              isPrimary: true,
+              label: const Text('Continue'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -452,18 +374,19 @@ class _GameShellState extends State<GameShell> {
     required String title,
     required String message,
   }) async {
+    final c = galleryColors(context);
     return await showDialog<bool>(
           context: context,
-          barrierColor: AppTheme.modalBarrier,
+          barrierColor: c.modalBarrier,
           builder: (dialogContext) => _dialogCard(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: AppTheme.headlineMd),
-                const SizedBox(height: 10),
-                Text(message, style: AppTheme.bodyMd),
-                const SizedBox(height: 24),
+                Text(title, style: displayStyle(context, fontSize: 30)),
+                const SizedBox(height: 8),
+                Text(message, style: bodyStyle(context, color: c.mutedText)),
+                const SizedBox(height: 22),
                 Row(
                   children: [
                     Expanded(
@@ -473,11 +396,11 @@ class _GameShellState extends State<GameShell> {
                         onPressed: () => Navigator.of(dialogContext).pop(false),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: GlassButton(
                         isPrimary: true,
-                        color: AppTheme.danger,
+                        color: c.accent,
                         label: const Text('Leave'),
                         onPressed: () => Navigator.of(dialogContext).pop(true),
                       ),
@@ -504,10 +427,8 @@ class _GameShellState extends State<GameShell> {
     if (widget.isWinner && !oldWidget.isWinner && !_didFireWinSound) {
       _didFireWinSound = true;
       AudioService.instance.win();
-      Future.delayed(const Duration(milliseconds: 650), () {
-        if (mounted && widget.isWinner) {
-          setState(() => _showWinOverlay = true);
-        }
+      Future.delayed(const Duration(milliseconds: 560), () {
+        if (mounted && widget.isWinner) setState(() => _showWinOverlay = true);
       });
     }
     if (!widget.isWinner && oldWidget.isWinner) {
@@ -518,30 +439,32 @@ class _GameShellState extends State<GameShell> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final netManager = Provider.of<NetworkManager>(context);
     final roomManager = Provider.of<SupabaseRoomManager>(context);
+    ThemeController? themeCtrl;
+    try {
+      themeCtrl = context.watch<ThemeController>();
+    } catch (_) {}
+
+    final screenH = MediaQuery.sizeOf(context).height;
+    final maxBoardWidth = (screenH < 820) ? 400.0 : 470.0;
 
     return Scaffold(
-      backgroundColor: AppTheme.obsidianCanvas,
+      backgroundColor: c.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(57),
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppTheme.graphitePanel,
-            border: Border(
-              bottom: BorderSide(color: AppTheme.borderHairline, width: 1),
-            ),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(bottom: BorderSide(color: c.border, width: 1)),
           ),
           child: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
             toolbarHeight: 56,
             leading: IconButton(
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: AppTheme.textSecondary,
-                size: 20,
-              ),
+              icon: Icon(Icons.arrow_back_rounded, color: c.bone, size: 20),
               tooltip: 'Back',
               onPressed: () async {
                 if (widget.isOnlineGame) {
@@ -558,7 +481,7 @@ class _GameShellState extends State<GameShell> {
                 if (netManager.isConnected) {
                   final leave = await _confirmLeave(
                     title: 'Leave match?',
-                    message: 'This disconnects your local Wi-Fi game session.',
+                    message: 'This disconnects your local Wi-Fi session.',
                   );
                   if (leave) {
                     await netManager.stop();
@@ -570,27 +493,29 @@ class _GameShellState extends State<GameShell> {
               },
             ),
             title: Text(
-              widget.title,
-              style: AppTheme.headlineMd.copyWith(fontSize: 17),
+              widget.title.toUpperCase(),
+              style: displayStyle(context, fontSize: 26, height: 1.0),
             ),
-            centerTitle: true,
+            centerTitle: false,
             actions: [
-              IconButton(
-                icon: const Icon(
-                  Icons.help_outline_rounded,
-                  color: AppTheme.textSecondary,
-                  size: 20,
+              if (themeCtrl != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Center(
+                    child: EditorialLightSwitch(
+                      isDark: themeCtrl.isDark,
+                      onToggle: themeCtrl.toggle,
+                    ),
+                  ),
                 ),
+              IconButton(
+                icon: Icon(Icons.help_outline_rounded, color: c.mutedText, size: 20),
                 tooltip: 'Rules',
                 onPressed: () => _showRules(context),
               ),
               if (widget.onReset != null)
                 IconButton(
-                  icon: const Icon(
-                    Icons.refresh_rounded,
-                    color: AppTheme.textSecondary,
-                    size: 20,
-                  ),
+                  icon: Icon(Icons.refresh_rounded, color: c.bone, size: 20),
                   tooltip: 'Reset',
                   onPressed: _handleResetClick,
                 ),
@@ -607,27 +532,27 @@ class _GameShellState extends State<GameShell> {
             top: false,
             child: Column(
               children: [
-                // Connection telemetry strip
                 if (widget.isOnlineGame)
-                  _connectionBanner(
+                  _banner(
+                    c,
                     icon: Icons.public_rounded,
                     label:
                         'Online · ${roomManager.role == OnlineRole.host ? 'Host' : 'Guest'}',
-                    color: AppTheme.info,
+                    color: c.info,
                   )
                 else if (netManager.isConnected)
-                  _connectionBanner(
+                  _banner(
+                    c,
                     icon: Icons.wifi_rounded,
                     label:
                         'Local Wi-Fi · ${netManager.role == NetworkRole.host ? 'Host' : 'Client'}',
-                    color: AppTheme.success,
+                    color: c.success,
                   ),
 
-                // Telemetry + optional progress bar header
                 if (widget.statusWidget != null || widget.progressValue != null)
                   Center(
                     child: Container(
-                      constraints: const BoxConstraints(maxWidth: 500),
+                      constraints: BoxConstraints(maxWidth: maxBoardWidth),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -637,16 +562,14 @@ class _GameShellState extends State<GameShell> {
                             Center(child: widget.statusWidget!),
                           if (widget.progressValue != null) ...[
                             if (widget.statusWidget != null)
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                             AppProgressBar(
                               value: widget.progressValue,
                               label: widget.progressLabel,
                               trailingText: widget.progressTrailing,
                               showPercent: widget.progressTrailing == null,
-                              color: widget.isWinner
-                                  ? AppTheme.success
-                                  : AppTheme.accent,
-                              height: 3.5,
+                              color: widget.isWinner ? c.success : c.accent,
+                              height: 4,
                             ),
                           ],
                         ],
@@ -654,22 +577,16 @@ class _GameShellState extends State<GameShell> {
                     ),
                   ),
 
-                // Main game area
                 Expanded(
                   child: Center(
-                    child: ScrollConfiguration(
-                      behavior: ScrollConfiguration.of(
-                        context,
-                      ).copyWith(scrollbars: false),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 16.0,
-                        ),
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 500),
-                          child: widget.child,
-                        ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Container(
+                        constraints: BoxConstraints(maxWidth: maxBoardWidth),
+                        child: widget.child,
                       ),
                     ),
                   ),
@@ -679,8 +596,8 @@ class _GameShellState extends State<GameShell> {
           ),
           WinOverlay(
             isVisible: _showWinOverlay,
-            title: widget.winTitle ?? 'Match complete',
-            subtitle: widget.winSubtitle ?? 'Session cleared',
+            title: widget.winTitle ?? 'Well played',
+            subtitle: widget.winSubtitle ?? 'Match complete',
             isOnlineOrNetworkGuest:
                 (widget.isOnlineGame && roomManager.role == OnlineRole.guest) ||
                 (_netManager.isConnected &&
@@ -692,7 +609,8 @@ class _GameShellState extends State<GameShell> {
     );
   }
 
-  Widget _connectionBanner({
+  Widget _banner(
+    GalleryColors c, {
     required IconData icon,
     required String label,
     required Color color,
@@ -701,35 +619,25 @@ class _GameShellState extends State<GameShell> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.graphitePanel,
-        border: Border(
-          bottom: BorderSide(color: AppTheme.borderHairline, width: 1),
-        ),
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.border, width: 1)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTheme.mono(fontSize: 11, color: AppTheme.textSecondary),
-          ),
+          Text(label, style: bodyStyle(context, fontSize: 12, color: c.mutedText)),
         ],
       ),
     );
   }
 
   void _showRules(BuildContext context) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) => _dialogCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -737,28 +645,22 @@ class _GameShellState extends State<GameShell> {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.menu_book_outlined,
-                  color: AppTheme.accent,
-                  size: 20,
-                ),
+                Icon(Icons.menu_book_outlined, color: c.accent, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'How to play ${widget.title}',
-                    style: AppTheme.headlineMd.copyWith(fontSize: 18),
+                    style: displayStyle(context, fontSize: 28),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            Divider(color: c.border, thickness: 1),
             const SizedBox(height: 14),
             Flexible(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Text(
-                  widget.rules,
-                  style: AppTheme.bodyMd.copyWith(height: 1.55),
-                ),
+                child: Text(widget.rules, style: bodyStyle(context, height: 1.55)),
               ),
             ),
             const SizedBox(height: 20),

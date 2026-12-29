@@ -15,7 +15,6 @@ import 'package:provider/provider.dart';
 
 enum _LobbyPhase { loading, disabled, webUnsupported, adGate, lobby }
 
-/// Bottom sheet for the online (internet) multiplayer lobby.
 class OnlineLobbySheet extends StatefulWidget {
   final String gameId;
   final String gameTitle;
@@ -125,7 +124,7 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
       onFailed: () {
         if (mounted) {
           setState(() => _adLoading = false);
-          AppSnackBar.showError(context, 'Ad not available. Please try again.');
+          AppSnackBar.showError(context, 'Ad not available. Try again.');
         }
       },
     );
@@ -149,23 +148,24 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: AppTheme.panelDecoration(
-              color: AppTheme.graphitePanel,
-              borderColor: AppTheme.borderStrong,
-              borderRadius: AppTheme.radiusSheet,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
+              border: Border.all(color: c.borderStrong, width: 1),
             ),
             child: SafeArea(
               top: false,
@@ -179,14 +179,11 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: AppTheme.keycapDecoration(
-                            borderRadius: AppTheme.radiusChip,
+                          decoration: BoxDecoration(
+                            color: c.surfaceRaised,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.public_rounded,
-                            color: AppTheme.accent,
-                            size: 20,
-                          ),
+                          child: Icon(Icons.public_rounded, color: c.accent, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -195,35 +192,30 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
                             children: [
                               Text(
                                 'Online · ${widget.gameTitle}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.headlineMd.copyWith(
-                                  fontSize: 18,
+                                style: bodyStyle(
+                                  context,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.bone,
                                 ),
                               ),
                               Text(
                                 'Play with anyone over the internet',
-                                style: AppTheme.bodySm.copyWith(
-                                  color: AppTheme.textMuted,
-                                ),
+                                style: bodyStyle(context, fontSize: 12, color: c.mutedText),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: AppTheme.textSecondary,
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.close_rounded, color: c.mutedText, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    const Divider(),
-                    const SizedBox(height: 20),
-                    _buildBody(),
+                    const SizedBox(height: 18),
+                    Divider(color: c.border, thickness: 1),
+                    const SizedBox(height: 18),
+                    _buildBody(c),
                   ],
                 ),
               ),
@@ -234,78 +226,200 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(GalleryColors c) {
     switch (_phase) {
       case _LobbyPhase.loading:
-        return _buildLoading();
+        return const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppProgressBar(value: null, label: 'Checking availability'),
+            SizedBox(height: 16),
+            AppLobbySkeleton(showTwoCards: true),
+          ],
+        );
       case _LobbyPhase.disabled:
-        return _buildStatusState(
-          icon: Icons.wifi_off_rounded,
-          color: AppTheme.danger,
-          title: 'Online play unavailable',
-          description:
-              'Online multiplayer is temporarily paused. Try again shortly.',
-        );
+        return _status(c, 'Online play unavailable', 'Please try again later.');
       case _LobbyPhase.webUnsupported:
-        return _buildStatusState(
-          icon: Icons.smartphone_rounded,
-          color: AppTheme.warning,
-          title: 'Mobile app required',
-          description:
-              'Online multiplayer runs on the Android and iOS builds.',
-        );
+        return _status(c, 'Mobile app required', 'Online play runs on Android and iOS.');
       case _LobbyPhase.adGate:
-        return _buildAdGate();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Unlock online play', style: displayStyle(context, fontSize: 30)),
+            const SizedBox(height: 6),
+            Text(
+              'Watch a short ad to enable online play for 1 hour.',
+              style: bodyStyle(context, color: c.mutedText),
+            ),
+            if (_adLoading) ...[
+              const SizedBox(height: 14),
+              const AppProgressBar(value: null, label: 'Loading ad'),
+            ],
+            const SizedBox(height: 20),
+            GlassButton(
+              isPrimary: true,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: Text(_adLoading ? 'Loading ad...' : 'Watch ad & unlock'),
+              onPressed: _adLoading ? null : _watchAd,
+            ),
+            const SizedBox(height: 10),
+            GlassButton(
+              isPrimary: false,
+              label: const Text('Cancel'),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        );
       case _LobbyPhase.lobby:
-        return _buildLobby();
+        return Consumer<SupabaseRoomManager>(
+          builder: (context, rm, _) {
+            if (rm.role == OnlineRole.host && rm.isSearching) {
+              final code = rm.roomCode ?? '------';
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: c.background,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                      border: Border.all(color: c.border, width: 1),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Share this room code',
+                          style: bodyStyle(context, fontSize: 12.5, color: c.mutedText),
+                        ),
+                        const SizedBox(height: 10),
+                        GestureDetector(
+                          onTap: () {
+                            Clipboard.setData(ClipboardData(text: code));
+                            AppSnackBar.showSuccess(context, 'Room code $code copied');
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                code,
+                                style: monoStyle(
+                                  context,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.bone,
+                                  letterSpacing: 6,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Icon(Icons.copy_rounded, size: 18, color: c.accent),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const AppProgressBar(
+                          value: null,
+                          label: 'Waiting for opponent to join',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  GlassButton(
+                    isPrimary: false,
+                    color: c.accent,
+                    label: const Text('Cancel room'),
+                    onPressed: () async {
+                      await rm.leaveRoom();
+                      setState(() {});
+                    },
+                  ),
+                ],
+              );
+            }
+            if (rm.role == OnlineRole.guest && rm.isSearching) {
+              return const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppProgressBar(value: null, label: 'Joining room'),
+                  SizedBox(height: 14),
+                  AppLobbySkeleton(showTwoCards: false),
+                ],
+              );
+            }
+            if (_showJoinInput) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _codeController,
+                    style: monoStyle(context, fontSize: 22, color: c.bone, letterSpacing: 6),
+                    textAlign: TextAlign.center,
+                    textCapitalization: TextCapitalization.characters,
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'Room code',
+                      hintText: 'ABCD12',
+                      counterText: '',
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                      UpperCaseTextFormatter(),
+                    ],
+                    onSubmitted: _joinRoom,
+                  ),
+                  const SizedBox(height: 12),
+                  GlassButton(
+                    isPrimary: true,
+                    label: const Text('Join room'),
+                    onPressed: () => _joinRoom(_codeController.text),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _showJoinInput = false);
+                      _codeController.clear();
+                    },
+                    child: const Text('Back'),
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(
+                  child: _OnlineChoice(
+                    icon: Icons.add_circle_outline_rounded,
+                    color: c.accent,
+                    title: 'Create room',
+                    subtitle: 'Generate code',
+                    onTap: _createRoom,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _OnlineChoice(
+                    icon: Icons.login_rounded,
+                    color: c.success,
+                    title: 'Join room',
+                    subtitle: 'Enter 6-char code',
+                    onTap: () => setState(() => _showJoinInput = true),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
     }
   }
 
-  Widget _buildLoading() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        AppProgressBar(
-          value: null,
-          label: 'Checking room availability',
-          color: AppTheme.accent,
-          height: 3,
-        ),
-        SizedBox(height: 18),
-        AppLobbySkeleton(showTwoCards: true),
-      ],
-    );
-  }
-
-  Widget _buildStatusState({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String description,
-  }) {
+  Widget _status(GalleryColors c, String title, String msg) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: color.withValues(alpha: 0.35),
-                width: 1,
-              ),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(title, style: AppTheme.headlineMd, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text(description, style: AppTheme.bodyMd, textAlign: TextAlign.center),
-        const SizedBox(height: 24),
+        Text(title, style: displayStyle(context, fontSize: 30)),
+        const SizedBox(height: 6),
+        Text(msg, style: bodyStyle(context, color: c.mutedText)),
+        const SizedBox(height: 20),
         GlassButton(
           isPrimary: true,
           label: const Text('Close'),
@@ -314,308 +428,48 @@ class _OnlineLobbySheetState extends State<OnlineLobbySheet> {
       ],
     );
   }
+}
 
-  Widget _buildAdGate() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: AppTheme.keycapDecoration(borderRadius: 14),
-            child: const Icon(
-              Icons.lock_outline_rounded,
-              color: AppTheme.accent,
-              size: 22,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Unlock online play',
-          style: AppTheme.headlineMd,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Watch a short ad to enable online multiplayer for 1 hour.',
-          style: AppTheme.bodyMd,
-          textAlign: TextAlign.center,
-        ),
-        if (_adLoading) ...[
-          const SizedBox(height: 16),
-          const AppProgressBar(
-            value: null,
-            label: 'Preparing rewarded ad',
-            color: AppTheme.accent,
-            height: 3,
-          ),
-        ],
-        const SizedBox(height: 24),
-        GlassButton(
-          isPrimary: true,
-          icon: const Icon(Icons.play_circle_outline_rounded),
-          label: Text(_adLoading ? 'Loading ad' : 'Watch ad and unlock'),
-          onPressed: _adLoading ? null : _watchAd,
-        ),
-        const SizedBox(height: 10),
-        GlassButton(
-          isPrimary: false,
-          label: const Text('Cancel'),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ],
-    );
-  }
+class _OnlineChoice extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
-  Widget _buildLobby() {
-    return Consumer<SupabaseRoomManager>(
-      builder: (context, rm, _) {
-        if (rm.role == OnlineRole.host && rm.isSearching) {
-          return _buildHostWaiting(rm);
-        }
-        if (rm.role == OnlineRole.guest && rm.isSearching) {
-          return _buildGuestConnecting();
-        }
-        if (_showJoinInput) {
-          return _buildJoinInput();
-        }
-        return _buildCreateJoin();
-      },
-    );
-  }
+  const _OnlineChoice({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
-  Widget _buildCreateJoin() {
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: _createRoom,
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            child: Container(
-              height: 100,
-              padding: const EdgeInsets.all(14),
-              decoration: AppTheme.panelDecoration(
-                color: AppTheme.anodizedCard,
-                borderColor: AppTheme.borderStrong,
-                borderRadius: AppTheme.radiusCard,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: AppTheme.accent,
-                    size: 22,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Create room',
-                    style: AppTheme.titleCard.copyWith(fontSize: 14),
-                  ),
-                  Text(
-                    'Generate code',
-                    style: AppTheme.mono(
-                      fontSize: 10,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    final c = galleryColors(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+      child: Container(
+        height: 98,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: c.background,
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          border: Border.all(color: c.borderStrong, width: 1),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: InkWell(
-            onTap: () => setState(() => _showJoinInput = true),
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            child: Container(
-              height: 100,
-              padding: const EdgeInsets.all(14),
-              decoration: AppTheme.panelDecoration(
-                color: AppTheme.anodizedCard,
-                borderColor: AppTheme.borderStrong,
-                borderRadius: AppTheme.radiusCard,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.login_rounded,
-                    color: AppTheme.success,
-                    size: 22,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Join room',
-                    style: AppTheme.titleCard.copyWith(fontSize: 14),
-                  ),
-                  Text(
-                    'Enter 6-char code',
-                    style: AppTheme.mono(
-                      fontSize: 10,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHostWaiting(SupabaseRoomManager rm) {
-    final code = rm.roomCode ?? '------';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: AppTheme.panelDecoration(
-            color: AppTheme.anodizedCard,
-            borderRadius: AppTheme.radiusCard,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Share room code',
-                textAlign: TextAlign.center,
-                style: AppTheme.bodySm.copyWith(color: AppTheme.textMuted),
-              ),
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: () => _copyCode(code),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.elevatedSlate,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                    border: Border.all(
-                      color: AppTheme.accent.withValues(alpha: 0.5),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        code,
-                        style: AppTheme.mono(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
-                          letterSpacing: 6,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Icon(
-                        Icons.copy_rounded,
-                        color: AppTheme.accent,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              const AppProgressBar(
-                value: null,
-                label: 'Waiting for opponent to join',
-                color: AppTheme.accent,
-                height: 3,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        GlassButton(
-          isPrimary: false,
-          color: AppTheme.danger,
-          label: const Text('Cancel room'),
-          onPressed: () async {
-            await rm.leaveRoom();
-            setState(() {});
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGuestConnecting() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        AppProgressBar(
-          value: null,
-          label: 'Connecting to room',
-          color: AppTheme.success,
-          height: 3,
-        ),
-        SizedBox(height: 16),
-        AppLobbySkeleton(showTwoCards: false),
-      ],
-    );
-  }
-
-  Widget _buildJoinInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Room code',
-          style: AppTheme.bodySm.copyWith(color: AppTheme.textSecondary),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _codeController,
-          style: AppTheme.mono(
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
-            letterSpacing: 6,
-          ),
-          textAlign: TextAlign.center,
-          textCapitalization: TextCapitalization.characters,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            hintText: 'ABCD12',
-            counterText: '',
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-            UpperCaseTextFormatter(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 8),
+            Text(title, style: bodyStyle(context, fontSize: 13.5, fontWeight: FontWeight.w600, color: c.bone)),
+            Text(subtitle, style: monoStyle(context, fontSize: 10, color: c.mutedText)),
           ],
-          onSubmitted: _joinRoom,
         ),
-        const SizedBox(height: 14),
-        GlassButton(
-          isPrimary: true,
-          label: const Text('Join game'),
-          onPressed: () => _joinRoom(_codeController.text),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () {
-            setState(() => _showJoinInput = false);
-            _codeController.clear();
-          },
-          child: const Text('Back'),
-        ),
-      ],
+      ),
     );
-  }
-
-  void _copyCode(String code) {
-    Clipboard.setData(ClipboardData(text: code));
-    AppSnackBar.showSuccess(context, 'Room code $code copied');
   }
 }
 

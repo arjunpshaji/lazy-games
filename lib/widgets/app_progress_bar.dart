@@ -1,19 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Precision linear progress bar used for boot sequence, game completion,
-/// score milestones, and indeterminate lobby/connection states.
-///
-/// Built on Material 3 [LinearProgressIndicator] with `year2023: false`
-/// properties via explicit hairline styling (no dots, no track gaps).
+/// Clean modern linear progress bar using the portfolio's Vermilion / Bone palette.
 class AppProgressBar extends StatelessWidget {
-  /// Progress ratio in `0.0..1.0`. When `null`, renders an indeterminate
-  /// matte scan bar.
   final double? value;
   final String? label;
   final String? trailingText;
-  final Color color;
-  final Color trackColor;
+  final Color? color;
+  final Color? trackColor;
   final double height;
   final bool showPercent;
 
@@ -22,16 +16,19 @@ class AppProgressBar extends StatelessWidget {
     required this.value,
     this.label,
     this.trailingText,
-    this.color = AppTheme.accent,
-    this.trackColor = AppTheme.elevatedSlate,
+    this.color,
+    this.trackColor,
     this.height = 4.0,
     this.showPercent = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasHeader = label != null || trailingText != null || showPercent;
+    final c = galleryColors(context);
+    final fillColor = color ?? c.accent;
+    final bgTrack = trackColor ?? c.surfaceRaised;
     final clamped = value?.clamp(0.0, 1.0);
+    final hasHeader = label != null || trailingText != null || showPercent;
     final rightLabel = trailingText ??
         (showPercent && clamped != null ? '${(clamped * 100).round()}%' : null);
 
@@ -48,9 +45,11 @@ class AppProgressBar extends StatelessWidget {
                   child: Text(
                     label!,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      fontSize: 11,
-                      color: AppTheme.textSecondary,
+                    style: bodyStyle(
+                      context,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: c.mutedText,
                     ),
                   ),
                 ),
@@ -58,10 +57,11 @@ class AppProgressBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   rightLabel,
-                  style: AppTheme.mono(
+                  style: monoStyle(
+                    context,
                     fontSize: 11,
-                    color: AppTheme.textPrimary,
                     fontWeight: FontWeight.w500,
+                    color: c.bone,
                   ),
                 ),
               ],
@@ -70,37 +70,29 @@ class AppProgressBar extends StatelessWidget {
           const SizedBox(height: 6),
         ],
         if (clamped == null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(height / 2),
-            child: LinearProgressIndicator(
-              value: null,
-              minHeight: height,
-              color: color,
-              backgroundColor: trackColor,
-              borderRadius: BorderRadius.circular(height / 2),
-              stopIndicatorColor: Colors.transparent,
-              trackGap: 0,
-            ),
+          LinearProgressIndicator(
+            value: null,
+            minHeight: height,
+            color: fillColor,
+            backgroundColor: bgTrack,
+            borderRadius: BorderRadius.circular(height),
+            stopIndicatorColor: Colors.transparent,
+            trackGap: 0,
           )
         else
           TweenAnimationBuilder<double>(
             tween: Tween<double>(end: clamped),
             duration: AppTheme.motionMedium,
             curve: AppTheme.calmCurve,
-            builder: (context, animatedVal, _) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(height / 2),
-                child: LinearProgressIndicator(
-                  value: animatedVal,
-                  minHeight: height,
-                  color: color,
-                  backgroundColor: trackColor,
-                  borderRadius: BorderRadius.circular(height / 2),
-                  stopIndicatorColor: Colors.transparent,
-                  trackGap: 0,
-                ),
-              );
-            },
+            builder: (context, animatedVal, _) => LinearProgressIndicator(
+              value: animatedVal,
+              minHeight: height,
+              color: fillColor,
+              backgroundColor: bgTrack,
+              borderRadius: BorderRadius.circular(height),
+              stopIndicatorColor: Colors.transparent,
+              trackGap: 0,
+            ),
           ),
       ],
     );

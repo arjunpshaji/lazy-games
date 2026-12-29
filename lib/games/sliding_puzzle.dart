@@ -4,6 +4,7 @@ import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/app_skeleton.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
 import 'package:provider/provider.dart';
 
@@ -38,18 +39,14 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
       if (isNetwork) {
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == 'sp_setup') {
-            final layout = List<int>.from(packet['data']['layout']);
-            _provider.setupNetworkPuzzle(layout);
+            _provider.setupNetworkPuzzle(List<int>.from(packet['data']['layout']));
           } else if (packet['type'] == 'sp_won') {
             _provider.markOpponentWon();
           } else if (packet['type'] == 'sp_reset') {
             _generateAndSyncNetworkGame();
           }
         };
-
-        if (role == 'host') {
-          _generateAndSyncNetworkGame();
-        }
+        if (role == 'host') _generateAndSyncNetworkGame();
       } else {
         _provider.startPuzzle();
       }
@@ -70,6 +67,7 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<SlidingPuzzleProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
 
@@ -78,52 +76,25 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
       if (provider.board[i] == i + 1) inOrder++;
     }
 
-    String statusText;
-    Color dotColor;
-    if (provider.isWon) {
-      statusText = 'Solved in ${provider.moves} moves';
-      dotColor = AppTheme.success;
-    } else if (provider.isOpponentWon) {
-      statusText = 'Opponent finished first';
-      dotColor = AppTheme.danger;
-    } else {
-      statusText = 'Moves: ${provider.moves}';
-      dotColor = AppTheme.accent;
-    }
-
-    final statusWidget = Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
-      decoration: AppTheme.panelDecoration(
-        color: AppTheme.anodizedCard,
-        borderRadius: AppTheme.radiusChip,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            statusText,
-            style: AppTheme.mono(fontSize: 12, color: AppTheme.textPrimary),
-          ),
-        ],
-      ),
-    );
-
     return GameShell(
       title: 'Sliding Puzzle',
       rules:
-          'Tap any tile adjacent to the empty slot to slide it. Order all tiles from 1 to 15 from top-left to bottom-right.',
-      statusWidget: statusWidget,
+          'Tap any slab adjacent to the empty slot to slide it. Order all tiles from 1 to 15.',
+      statusWidget: StatusBadge(
+        label: provider.isWon
+            ? 'Solved · ${provider.moves} moves'
+            : provider.isOpponentWon
+                ? 'Opponent finished first'
+                : 'Moves · ${provider.moves}',
+        dotColor: provider.isWon
+            ? c.success
+            : (provider.isOpponentWon ? c.accent : c.bone),
+      ),
       progressValue: provider.isLoading ? null : inOrder / 15,
-      progressLabel: provider.isLoading ? 'Shuffling board' : 'Tiles in place',
+      progressLabel: provider.isLoading ? 'Shuffling tiles' : 'In position',
       progressTrailing: provider.isLoading ? null : '$inOrder / 15',
       isWinner: provider.isWon,
-      winSubtitle: 'All 15 tiles aligned in ${provider.moves} moves',
+      winSubtitle: 'All 15 tiles aligned in ${provider.moves} moves.',
       isInProgress:
           (!provider.isWon && !provider.isOpponentWon) && provider.moves > 0,
       onReset:
@@ -135,103 +106,88 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
               if (netManager.isConnected) {
                 if (netManager.role == NetworkRole.host) {
                   _generateAndSyncNetworkGame();
-                  netManager.sendMessage('sp_reset', {});
-                } else {
-                  netManager.sendMessage('sp_reset', {});
                 }
+                netManager.sendMessage('sp_reset', {});
               } else {
                 provider.startPuzzle();
               }
             },
       child: provider.isLoading
-          ? const AppBoardSkeleton(
-              crossAxisCount: 4,
-              spacing: 8,
-              cellRadius: 10,
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (provider.board.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: AppTheme.panelDecoration(
-                      color: AppTheme.graphitePanel,
-                      borderRadius: AppTheme.radiusCard,
+          ? const AppBoardSkeleton(crossAxisCount: 4, spacing: 4)
+          : provider.board.isEmpty
+              ? const SizedBox.shrink()
+              : AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                      border: Border.all(color: c.borderStrong, width: 1.2),
                     ),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                        ),
-                        itemCount: 16,
-                        itemBuilder: (context, index) {
-                          final tileVal = provider.board[index];
+                    child: Column(
+                      children: List.generate(4, (row) {
+                        return Expanded(
+                          child: Row(
+                            children: List.generate(4, (col) {
+                              final index = row * 4 + col;
+                              final tileVal = provider.board[index];
+                              final isCorrect = tileVal != 0 && tileVal == index + 1;
 
-                          if (tileVal == 0) {
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: AppTheme.obsidianCanvas,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppTheme.borderHairline,
-                                  width: 0.8,
+                              return Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(3),
+                                  child: tileVal == 0
+                                      ? Container(
+                                          decoration: BoxDecoration(
+                                            color: c.background,
+                                            borderRadius: BorderRadius.circular(
+                                                AppTheme.radiusChip),
+                                            border: Border.all(color: c.border, width: 1),
+                                          ),
+                                        )
+                                      : GestureDetector(
+                                          onTap: () {
+                                            if (provider.moveTile(index)) {
+                                              AudioService.instance.tileSlide();
+                                              if (provider.isWon &&
+                                                  netManager.isConnected) {
+                                                netManager.sendMessage('sp_won', {});
+                                              }
+                                            }
+                                          },
+                                          child: AnimatedContainer(
+                                            duration: AppTheme.motionFast,
+                                            decoration: BoxDecoration(
+                                              color: isCorrect ? c.bone : c.surfaceRaised,
+                                              borderRadius: BorderRadius.circular(
+                                                  AppTheme.radiusChip),
+                                              border: Border.all(
+                                                color: isCorrect ? c.bone : c.borderStrong,
+                                                width: 1,
+                                              ),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              '$tileVal',
+                                              style: displayStyle(
+                                                context,
+                                                fontSize: 34,
+                                                color: isCorrect ? c.boneInk : c.bone,
+                                                height: 1.0,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                 ),
-                              ),
-                            );
-                          }
-
-                          final isCorrect = tileVal == index + 1;
-
-                          return GestureDetector(
-                            onTap: () {
-                              final moved = provider.moveTile(index);
-                              if (moved) {
-                                AudioService.instance.tileSlide();
-                                if (provider.isWon && netManager.isConnected) {
-                                  netManager.sendMessage('sp_won', {});
-                                }
-                              }
-                            },
-                            child: AnimatedContainer(
-                              duration: AppTheme.motionFast,
-                              curve: AppTheme.calmCurve,
-                              decoration: BoxDecoration(
-                                color: isCorrect
-                                    ? AppTheme.successSoft
-                                    : AppTheme.elevatedSlate,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isCorrect
-                                      ? AppTheme.success.withValues(alpha: 0.6)
-                                      : AppTheme.borderStrong,
-                                  width: 1.2,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '$tileVal',
-                                style: AppTheme.mono(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w600,
-                                  color: isCorrect
-                                      ? AppTheme.success
-                                      : AppTheme.textPrimary,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                              );
+                            }),
+                          ),
+                        );
+                      }),
                     ),
                   ),
-              ],
-            ),
+                ),
     );
   }
 }

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Shared shimmer scope driving all child [AppSkeletonBox] widgets from a
-/// single AnimationController for smooth 60fps matte loading states.
+/// Shared animation scope for subtle theme-aware skeleton loaders.
 class AppSkeletonScope extends StatefulWidget {
   final Widget child;
   final Duration duration;
@@ -10,7 +9,7 @@ class AppSkeletonScope extends StatefulWidget {
   const AppSkeletonScope({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 1400),
+    this.duration = const Duration(milliseconds: 1350),
   });
 
   @override
@@ -36,20 +35,14 @@ class _AppSkeletonScopeState extends State<AppSkeletonScope>
 
   @override
   Widget build(BuildContext context) {
-    return _SkeletonAnimation(
-      animation: _controller,
-      child: widget.child,
-    );
+    return _SkeletonAnimation(animation: _controller, child: widget.child);
   }
 }
 
 class _SkeletonAnimation extends InheritedWidget {
   final Animation<double> animation;
 
-  const _SkeletonAnimation({
-    required this.animation,
-    required super.child,
-  });
+  const _SkeletonAnimation({required this.animation, required super.child});
 
   static Animation<double>? of(BuildContext context) {
     return context
@@ -62,7 +55,6 @@ class _SkeletonAnimation extends InheritedWidget {
       oldWidget.animation != animation;
 }
 
-/// Matte obsidian-slate skeleton rectangle with a restrained luminance sweep.
 class AppSkeletonBox extends StatelessWidget {
   final double? width;
   final double? height;
@@ -79,8 +71,7 @@ class AppSkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final animation = _SkeletonAnimation.of(context);
-    if (animation == null) {
+    if (_SkeletonAnimation.of(context) == null) {
       return AppSkeletonScope(
         child: _SkeletonBlock(
           width: width,
@@ -90,7 +81,6 @@ class AppSkeletonBox extends StatelessWidget {
         ),
       );
     }
-
     return _SkeletonBlock(
       width: width,
       height: height,
@@ -115,12 +105,12 @@ class _SkeletonBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final animation = _SkeletonAnimation.of(context)!;
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
-        final t = animation.value;
-        final beginX = -1.8 + 3.6 * t;
+        final beginX = -1.8 + 3.6 * animation.value;
         return Container(
           width: width,
           height: height,
@@ -129,18 +119,10 @@ class _SkeletonBlock extends StatelessWidget {
             borderRadius: shape == BoxShape.circle
                 ? null
                 : BorderRadius.circular(borderRadius),
-            border: Border.all(
-              color: AppTheme.borderHairline.withValues(alpha: 0.6),
-              width: 0.8,
-            ),
             gradient: LinearGradient(
               begin: Alignment(beginX, 0),
               end: Alignment(beginX + 1.0, 0),
-              colors: const [
-                AppTheme.anodizedCard,
-                AppTheme.skeletonHighlight,
-                AppTheme.anodizedCard,
-              ],
+              colors: [c.surface, c.surfaceRaised, c.surface],
               stops: const [0.0, 0.5, 1.0],
             ),
           ),
@@ -150,7 +132,6 @@ class _SkeletonBlock extends StatelessWidget {
   }
 }
 
-/// Layout-matched grid skeleton for board games while generating puzzles.
 class AppBoardSkeleton extends StatelessWidget {
   final int crossAxisCount;
   final int itemCount;
@@ -173,29 +154,29 @@ class AppBoardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     return AppSkeletonScope(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Difficulty rail placeholder
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: const [
-              AppSkeletonBox(width: 72, height: 34, borderRadius: 10),
+              AppSkeletonBox(width: 72, height: 32, borderRadius: 8),
               SizedBox(width: 8),
-              AppSkeletonBox(width: 80, height: 34, borderRadius: 10),
+              AppSkeletonBox(width: 80, height: 32, borderRadius: 8),
               SizedBox(width: 8),
-              AppSkeletonBox(width: 72, height: 34, borderRadius: 10),
+              AppSkeletonBox(width: 72, height: 32, borderRadius: 8),
             ],
           ),
-          const SizedBox(height: 16),
-          // Board frame matching exact dimensions
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: AppTheme.panelDecoration(
-              color: AppTheme.graphitePanel,
-              borderRadius: AppTheme.radiusCard,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+              border: Border.all(color: c.border, width: 1),
             ),
             child: AspectRatio(
               aspectRatio: 1,
@@ -207,33 +188,25 @@ class AppBoardSkeleton extends StatelessWidget {
                   mainAxisSpacing: spacing,
                 ),
                 itemCount: itemCount,
-                itemBuilder: (_, _) => AppSkeletonBox(
-                  borderRadius: cellRadius,
-                ),
+                itemBuilder: (_, _) => AppSkeletonBox(borderRadius: cellRadius),
               ),
             ),
           ),
           if (showToolbar) ...[
-            const SizedBox(height: 16),
-            const AppSkeletonBox(
-              height: 44,
-              borderRadius: AppTheme.radiusControl,
-            ),
+            const SizedBox(height: 12),
+            const AppSkeletonBox(height: 40, borderRadius: 10),
           ],
           if (keypadCount > 0) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: List.generate(
                 keypadCount,
                 (i) => Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      left: i == 0 ? 0 : 3,
-                      right: i == keypadCount - 1 ? 0 : 3,
-                    ),
+                    padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
                     child: const AspectRatio(
                       aspectRatio: 1,
-                      child: AppSkeletonBox(borderRadius: 10),
+                      child: AppSkeletonBox(borderRadius: 8),
                     ),
                   ),
                 ),
@@ -241,28 +214,27 @@ class AppBoardSkeleton extends StatelessWidget {
             ),
           ],
           if (showWordChips) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: AppTheme.panelDecoration(
-                color: AppTheme.graphitePanel,
-                borderRadius: AppTheme.radiusCard,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                border: Border.all(color: c.border, width: 1),
               ),
-              child: Column(
+              child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppSkeletonBox(width: 96, height: 12, borderRadius: 4),
-                  const SizedBox(height: 12),
+                  AppSkeletonBox(width: 96, height: 12, borderRadius: 4),
+                  SizedBox(height: 10),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: const [
-                      AppSkeletonBox(width: 72, height: 26, borderRadius: 8),
-                      AppSkeletonBox(width: 92, height: 26, borderRadius: 8),
-                      AppSkeletonBox(width: 64, height: 26, borderRadius: 8),
-                      AppSkeletonBox(width: 84, height: 26, borderRadius: 8),
-                      AppSkeletonBox(width: 76, height: 26, borderRadius: 8),
-                      AppSkeletonBox(width: 88, height: 26, borderRadius: 8),
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      AppSkeletonBox(width: 70, height: 24, borderRadius: 6),
+                      AppSkeletonBox(width: 86, height: 24, borderRadius: 6),
+                      AppSkeletonBox(width: 64, height: 24, borderRadius: 6),
+                      AppSkeletonBox(width: 78, height: 24, borderRadius: 6),
                     ],
                   ),
                 ],
@@ -275,7 +247,6 @@ class AppBoardSkeleton extends StatelessWidget {
   }
 }
 
-/// Layout-matched skeleton for online/LAN lobby checks & matchmaking waits.
 class AppLobbySkeleton extends StatelessWidget {
   final bool showTwoCards;
 
@@ -289,82 +260,22 @@ class AppLobbySkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showTwoCards)
-            Row(
-              children: const [
-                Expanded(
-                  child: AppSkeletonBox(
-                    height: 96,
-                    borderRadius: AppTheme.radiusCard,
-                  ),
-                ),
+            const Row(
+              children: [
+                Expanded(child: AppSkeletonBox(height: 92, borderRadius: 12)),
                 SizedBox(width: 12),
-                Expanded(
-                  child: AppSkeletonBox(
-                    height: 96,
-                    borderRadius: AppTheme.radiusCard,
-                  ),
-                ),
+                Expanded(child: AppSkeletonBox(height: 92, borderRadius: 12)),
               ],
             )
           else
-            const AppSkeletonBox(
-              height: 52,
-              borderRadius: AppTheme.radiusControl,
-            ),
+            const AppSkeletonBox(height: 52, borderRadius: 10),
           const SizedBox(height: 12),
-          const AppSkeletonBox(
-            height: 14,
-            borderRadius: 6,
-          ),
-          const SizedBox(height: 8),
+          const AppSkeletonBox(height: 12, borderRadius: 6),
+          const SizedBox(height: 6),
           const Align(
             alignment: Alignment.centerLeft,
-            child: AppSkeletonBox(
-              width: 180,
-              height: 12,
-              borderRadius: 6,
-            ),
+            child: AppSkeletonBox(width: 160, height: 10, borderRadius: 6),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Game catalog card skeleton matching the exact proportions of home cards.
-class AppGameCardSkeleton extends StatelessWidget {
-  const AppGameCardSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppTheme.panelDecoration(
-        color: AppTheme.graphitePanel,
-        borderRadius: AppTheme.radiusCard,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              AppSkeletonBox(width: 48, height: 12, borderRadius: 4),
-              AppSkeletonBox(width: 8, height: 8, shape: BoxShape.circle),
-            ],
-          ),
-          Spacer(),
-          Center(
-            child: AppSkeletonBox(
-              width: 56,
-              height: 56,
-              borderRadius: 12,
-            ),
-          ),
-          Spacer(),
-          AppSkeletonBox(width: 96, height: 14, borderRadius: 4),
-          SizedBox(height: 6),
-          AppSkeletonBox(height: 11, borderRadius: 4),
         ],
       ),
     );

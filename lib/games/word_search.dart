@@ -4,6 +4,7 @@ import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/app_skeleton.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +18,6 @@ class WordSearchScreen extends StatefulWidget {
 class _WordSearchScreenState extends State<WordSearchScreen> {
   late NetworkManager _netManager;
   late WordSearchProvider _provider;
-
   int _startIndex = -1;
   int _currentIndex = -1;
   List<int> _selectedPath = [];
@@ -35,34 +35,26 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
 
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-      final isNetwork = args?['network'] ?? false;
-      final role = _netManager.role == NetworkRole.host ? 'host' : 'client';
-
-      if (isNetwork) {
+      if (args?['network'] == true) {
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == 'ws_setup') {
-            final grid = List<String>.from(packet['data']['grid']);
-            final words = List<String>.from(packet['data']['words']);
-            final rawLocations =
-                packet['data']['locations'] as Map<String, dynamic>;
-            final Map<String, List<int>> locations = {};
-            rawLocations.forEach((key, val) {
-              locations[key] = List<int>.from(val);
-            });
-            _provider.setupNetworkBoard(grid, words, locations);
+            final rawLoc = packet['data']['locations'] as Map<String, dynamic>;
+            final locs = rawLoc.map((k, v) => MapEntry(k, List<int>.from(v)));
+            _provider.setupNetworkBoard(
+              List<String>.from(packet['data']['grid']),
+              List<String>.from(packet['data']['words']),
+              locs,
+            );
           } else if (packet['type'] == 'ws_found') {
-            final word = packet['data']['word'] as String;
-            final isPeerHost = packet['sender'] == 'host';
-            final highlightColor = isPeerHost ? AppTheme.info : AppTheme.accent;
-            _provider.markWordFound(word, highlightColor);
+            _provider.markWordFound(
+              packet['data']['word'] as String,
+              packet['sender'] == 'host' ? AppTheme.info : AppTheme.accent,
+            );
           } else if (packet['type'] == 'ws_reset') {
             _generateAndSyncNetworkGame();
           }
         };
-
-        if (role == 'host') {
-          _generateAndSyncNetworkGame();
-        }
+        if (_netManager.role == NetworkRole.host) _generateAndSyncNetworkGame();
       } else {
         _provider.initBoard();
       }
@@ -85,154 +77,62 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     super.dispose();
   }
 
-  void _onPanStart(DragStartDetails details) {
-    if (_provider.isGameOver) return;
-    final RenderBox renderBox =
+  int _indexFromOffset(Offset globalPos) {
+    final RenderBox box =
         _gridKey.currentContext?.findRenderObject() as RenderBox;
-    final localPos = renderBox.globalToLocal(details.globalPosition);
-    final index = _getIndexFromOffset(localPos, renderBox.size);
-    if (index != -1) {
-      setState(() {
-        _startIndex = index;
-        _currentIndex = index;
-        _selectedPath = [index];
-      });
-    }
-  }
-
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (_startIndex == -1 || _provider.isGameOver) return;
-    final RenderBox renderBox =
-        _gridKey.currentContext?.findRenderObject() as RenderBox;
-    final localPos = renderBox.globalToLocal(details.globalPosition);
-    final index = _getIndexFromOffset(localPos, renderBox.size);
-    if (index != -1 && index != _currentIndex) {
-      setState(() {
-        _currentIndex = index;
-        _selectedPath = _getIndicesOnLine(_startIndex, _currentIndex);
-      });
-    }
-  }
-
-  void _onPanEnd(DragEndDetails details) {
-    if (_startIndex == -1 || _provider.isGameOver) return;
-
-    final wordFound = _provider.checkSelection(_selectedPath);
-    if (wordFound != null) {
-      AudioService.instance.wordFound();
-      final myColor = _netManager.role == NetworkRole.client
-          ? AppTheme.accent
-          : AppTheme.success;
-      _provider.markWordFound(wordFound, myColor);
-
-      if (_netManager.isConnected) {
-        _netManager.sendMessage('ws_found', {'word': wordFound});
-      }
-    }
-
-    setState(() {
-      _startIndex = -1;
-      _currentIndex = -1;
-      _selectedPath = [];
-    });
-  }
-
-  int _getIndexFromOffset(Offset localPos, Size size) {
-    final cellW = size.width / 10;
-    final cellH = size.height / 10;
-    final col = (localPos.dx / cellW).floor();
-    final row = (localPos.dy / cellH).floor();
-    if (row >= 0 && row < 10 && col >= 0 && col < 10) {
-      return row * 10 + col;
-    }
+    final local = box.globalToLocal(globalPos);
+    final col = (local.dx / (box.size.width / 10)).floor();
+    final row = (local.dy / (box.size.height / 10)).floor();
+    if (row >= 0 && row < 10 && col >= 0 && col < 10) return row * 10 + col;
     return -1;
   }
 
-  List<int> _getIndicesOnLine(int start, int end) {
-    final r1 = start ~/ 10;
-    final c1 = start % 10;
-    final r2 = end ~/ 10;
-    final c2 = end % 10;
-
-    final dr = r2 - r1;
-    final dc = c2 - c1;
-
-    if (dr != 0 && dc != 0 && dr.abs() != dc.abs()) {
-      return [start];
-    }
-
-    final stepR = dr == 0 ? 0 : dr.sign;
-    final stepC = dc == 0 ? 0 : dc.sign;
-
-    final List<int> path = [];
-    int r = r1;
-    int c = c1;
+  List<int> _line(int start, int end) {
+    final r1 = start ~/ 10, c1 = start % 10;
+    final r2 = end ~/ 10, c2 = end % 10;
+    final dr = r2 - r1, dc = c2 - c1;
+    if (dr != 0 && dc != 0 && dr.abs() != dc.abs()) return [start];
+    final sr = dr.sign, sc = dc.sign;
+    final path = <int>[];
+    var r = r1, c = c1;
     while (true) {
       path.add(r * 10 + c);
       if (r == r2 && c == c2) break;
-      r += stepR;
-      c += stepC;
+      r += sr;
+      c += sc;
     }
     return path;
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<WordSearchProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
-    final isNetwork = netManager.isConnected;
-
-    final totalWords = provider.words.length;
-    final foundCount = provider.foundWords.length;
-
-    final statusWidget = Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
-      decoration: AppTheme.panelDecoration(
-        color: AppTheme.anodizedCard,
-        borderRadius: AppTheme.radiusChip,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: provider.isGameOver ? AppTheme.success : AppTheme.accent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            provider.isGameOver
-                ? 'All words located'
-                : 'Drag across letters to select',
-            style: AppTheme.mono(fontSize: 12, color: AppTheme.textPrimary),
-          ),
-        ],
-      ),
-    );
+    final total = provider.words.length;
+    final found = provider.foundWords.length;
 
     return GameShell(
       title: 'Word Search',
       rules:
-          'Drag horizontally, vertically, or diagonally across adjacent letters to locate every word listed below.',
-      statusWidget: statusWidget,
-      progressValue: provider.isLoading || totalWords == 0
-          ? null
-          : foundCount / totalWords,
-      progressLabel: provider.isLoading ? 'Generating word grid' : 'Words found',
-      progressTrailing: provider.isLoading ? null : '$foundCount / $totalWords',
+          'Drag horizontally, vertically, or diagonally across letters to highlight every target word.',
+      statusWidget: StatusBadge(
+        label: provider.isGameOver ? 'All words located' : 'Drag to select words',
+        dotColor: provider.isGameOver ? c.success : c.accent,
+      ),
+      progressValue: provider.isLoading || total == 0 ? null : found / total,
+      progressLabel: provider.isLoading ? 'Building letter grid' : 'Words found',
+      progressTrailing: provider.isLoading ? null : '$found / $total',
       isWinner: provider.isGameOver,
-      winSubtitle: 'All $totalWords words located',
-      isInProgress: !provider.isGameOver && foundCount > 0,
+      winSubtitle: 'All $total target words located.',
+      isInProgress: !provider.isGameOver && found > 0,
       onReset:
-          isNetwork &&
+          netManager.isConnected &&
               netManager.role != NetworkRole.host &&
               provider.isGameOver
           ? null
           : () {
-              if (isNetwork) {
+              if (netManager.isConnected) {
                 _generateAndSyncNetworkGame();
                 netManager.sendMessage('ws_reset', {});
               } else {
@@ -240,101 +140,143 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
               }
             },
       child: provider.isLoading
-          ? const AppBoardSkeleton(
-              crossAxisCount: 10,
-              spacing: 2,
-              cellRadius: 4,
-              showWordChips: true,
-            )
+          ? const AppBoardSkeleton(crossAxisCount: 10, spacing: 1, showWordChips: true)
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 GestureDetector(
-                  onPanStart: _onPanStart,
-                  onPanUpdate: _onPanUpdate,
-                  onPanEnd: _onPanEnd,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: AppTheme.panelDecoration(
-                      color: AppTheme.graphitePanel,
-                      borderRadius: AppTheme.radiusCard,
-                    ),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: GridView.builder(
-                        key: _gridKey,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 10,
-                          crossAxisSpacing: 2,
-                          mainAxisSpacing: 2,
-                        ),
-                        itemCount: 100,
-                        itemBuilder: (context, index) {
-                          final letter = provider.grid[index];
-                          final isCurrentSelection =
-                              _selectedPath.contains(index);
-                          final isHighlighted =
-                              provider.highlightedCells.containsKey(index);
+                  onPanStart: (d) {
+                    if (provider.isGameOver) return;
+                    final idx = _indexFromOffset(d.globalPosition);
+                    if (idx != -1) {
+                      setState(() {
+                        _startIndex = idx;
+                        _currentIndex = idx;
+                        _selectedPath = [idx];
+                      });
+                    }
+                  },
+                  onPanUpdate: (d) {
+                    if (_startIndex == -1 || provider.isGameOver) return;
+                    final idx = _indexFromOffset(d.globalPosition);
+                    if (idx != -1 && idx != _currentIndex) {
+                      setState(() {
+                        _currentIndex = idx;
+                        _selectedPath = _line(_startIndex, _currentIndex);
+                      });
+                    }
+                  },
+                  onPanEnd: (_) {
+                    if (_startIndex == -1 || provider.isGameOver) return;
+                    final word = provider.checkSelection(_selectedPath);
+                    if (word != null) {
+                      AudioService.instance.wordFound();
+                      provider.markWordFound(
+                        word,
+                        netManager.role == NetworkRole.client ? c.accent : c.success,
+                      );
+                      if (netManager.isConnected) {
+                        netManager.sendMessage('ws_found', {'word': word});
+                      }
+                    }
+                    setState(() {
+                      _startIndex = -1;
+                      _currentIndex = -1;
+                      _selectedPath = [];
+                    });
+                  },
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                      key: _gridKey,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                        border: Border.all(color: c.borderStrong, width: 1.2),
+                      ),
+                      child: Column(
+                        children: List.generate(10, (row) {
+                          return Expanded(
+                            child: Row(
+                              children: List.generate(10, (col) {
+                                final index = row * 10 + col;
+                                final letter = provider.grid[index];
+                                final isSel = _selectedPath.contains(index);
+                                final isHit =
+                                    provider.highlightedCells.containsKey(index);
 
-                          Color cellColor = AppTheme.obsidianCanvas;
-                          Color letterColor = AppTheme.textSecondary;
-                          if (isCurrentSelection) {
-                            cellColor = AppTheme.accentSoft;
-                            letterColor = AppTheme.accent;
-                          } else if (isHighlighted) {
-                            final h = provider.highlightedCells[index]!;
-                            cellColor = h.withValues(alpha: 0.18);
-                            letterColor = h;
-                          }
+                                Color bg = c.background;
+                                Color fg = c.bodyText;
+                                if (isSel) {
+                                  bg = c.accent;
+                                  fg = const Color(0xFFEDEAE3);
+                                } else if (isHit) {
+                                  final hc = provider.highlightedCells[index]!;
+                                  bg = hc.withValues(alpha: 0.24);
+                                  fg = c.bone;
+                                }
 
-                          return Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: cellColor,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              letter,
-                              style: AppTheme.mono(
-                                fontSize: 15,
-                                fontWeight: (isCurrentSelection || isHighlighted)
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: letterColor,
-                              ),
+                                return Expanded(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: bg,
+                                      border: Border(
+                                        left: col == 0
+                                            ? BorderSide.none
+                                            : BorderSide(color: c.border, width: 0.6),
+                                        top: row == 0
+                                            ? BorderSide.none
+                                            : BorderSide(color: c.border, width: 0.6),
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      letter,
+                                      style: monoStyle(
+                                        context,
+                                        fontSize: 13,
+                                        fontWeight: (isSel || isHit)
+                                            ? FontWeight.w500
+                                            : FontWeight.w400,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
                             ),
                           );
-                        },
+                        }),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // Word checklist panel
+                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: AppTheme.panelDecoration(
-                    color: AppTheme.graphitePanel,
-                    borderRadius: AppTheme.radiusCard,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                    border: Border.all(color: c.border, width: 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Target words',
-                        style: AppTheme.mono(
-                          fontSize: 11,
-                          color: AppTheme.textMuted,
+                        style: bodyStyle(
+                          context,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.mutedText,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 6,
+                        runSpacing: 6,
                         children: provider.words.map((word) {
                           final isFound = provider.foundWords.contains(word);
                           return Container(
@@ -343,23 +285,20 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: isFound
-                                  ? AppTheme.successSoft
-                                  : AppTheme.anodizedCard,
-                              borderRadius: BorderRadius.circular(8),
+                              color: isFound ? c.bone : Colors.transparent,
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusChip),
                               border: Border.all(
-                                color: isFound
-                                    ? AppTheme.success.withValues(alpha: 0.4)
-                                    : AppTheme.borderHairline,
+                                color: isFound ? c.bone : c.borderStrong,
+                                width: 1,
                               ),
                             ),
                             child: Text(
                               word,
-                              style: AppTheme.mono(
-                                fontSize: 12,
-                                color: isFound
-                                    ? AppTheme.success
-                                    : AppTheme.textPrimary,
+                              style: monoStyle(
+                                context,
+                                fontSize: 10.5,
+                                color: isFound ? c.boneInk : c.bone,
                               ).copyWith(
                                 decoration: isFound
                                     ? TextDecoration.lineThrough

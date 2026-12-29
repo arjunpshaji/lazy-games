@@ -8,6 +8,7 @@ import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/utils/responsive_layout.dart';
 import 'package:lazy_games/widgets/app_progress_bar.dart';
 import 'package:lazy_games/widgets/app_snackbar.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_visual.dart';
 import 'package:lazy_games/widgets/glass_button.dart';
 import 'package:lazy_games/widgets/precision_background.dart';
@@ -44,14 +45,15 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _entryController;
-  late final Animation<double> _entryFade;
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  String _query = '';
+  int _featuredIndex = 0;
 
   static const List<String> _categories = [
     'All',
+    'Multiplayer',
     'Puzzle',
     'Logic',
     'Classic',
@@ -63,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'tic_tac_toe',
       title: 'Tic Tac Toe',
       category: 'Classic',
-      description: 'Align three marks in a row before your opponent.',
+      description: 'Align three marks before your opponent.',
       icon: Icons.grid_3x3_rounded,
       color: AppTheme.accent,
       route: '/tic_tac_toe',
@@ -74,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'sudoku',
       title: 'Sudoku',
       category: 'Logic',
-      description: 'Fill the 9x9 grid with digits 1 to 9 per row, col, and box.',
+      description: '9x9 grid logic — digits 1 through 9.',
       icon: Icons.grid_on_rounded,
       color: AppTheme.success,
       route: '/sudoku',
@@ -85,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: '2048',
       title: '2048',
       category: 'Classic',
-      description: 'Slide and merge matching tiles to reach 2048.',
+      description: 'Slide and double tiles toward 2048.',
       icon: Icons.grid_view_rounded,
       color: AppTheme.accent,
       route: '/2048',
@@ -96,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'memory_match',
       title: 'Memory Match',
       category: 'Classic',
-      description: 'Flip cards and match identical icon groups in fewer moves.',
+      description: 'Flip cards and pair matching symbols.',
       icon: Icons.style_outlined,
       color: AppTheme.info,
       route: '/memory_match',
@@ -107,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'connect_four',
       title: 'Connect Four',
       category: 'Strategy',
-      description: 'Drop discs down columns to connect four in a line.',
+      description: 'Drop discs to link four in a line.',
       icon: Icons.view_column_rounded,
       color: AppTheme.accent,
       route: '/connect_four',
@@ -118,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'minesweeper',
       title: 'Minesweeper',
       category: 'Logic',
-      description: 'Clear every safe cell without detonating hidden mines.',
+      description: 'Clear every safe cell without hitting mines.',
       icon: Icons.flag_outlined,
       color: AppTheme.danger,
       route: '/minesweeper',
@@ -129,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'word_search',
       title: 'Word Search',
       category: 'Logic',
-      description: 'Locate every hidden word across the letter grid.',
+      description: 'Find hidden words across the letter grid.',
       icon: Icons.spellcheck_rounded,
       color: AppTheme.success,
       route: '/word_search',
@@ -140,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'sliding_puzzle',
       title: 'Sliding Puzzle',
       category: 'Classic',
-      description: 'Slide numbered tiles back into order from 1 to 15.',
+      description: 'Slide tiles back in order from 1 to 15.',
       icon: Icons.extension_outlined,
       color: AppTheme.warning,
       route: '/sliding_puzzle',
@@ -151,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'checkers',
       title: 'Checkers',
       category: 'Strategy',
-      description: 'Capture opponent pieces across an 8x8 board.',
+      description: 'Jump and capture across an 8x8 board.',
       icon: Icons.radio_button_checked_rounded,
       color: AppTheme.info,
       route: '/checkers',
@@ -162,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'mini_sudoku',
       title: 'Mini Zudoku',
       category: 'Puzzle',
-      description: 'Fast 4x4 Sudoku with 2x2 boxes using digits 1 to 4.',
+      description: 'Quick 4x4 Sudoku with 2x2 boxes.',
       icon: Icons.grid_4x4_rounded,
       color: AppTheme.success,
       route: '/mini_sudoku',
@@ -173,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'zip',
       title: 'Zip',
       category: 'Puzzle',
-      description: 'Trace one continuous path through every numbered stop.',
+      description: 'Trace one continuous path through every cell.',
       icon: Icons.route_rounded,
       color: AppTheme.accent,
       route: '/zip',
@@ -184,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'tango',
       title: 'Tango',
       category: 'Puzzle',
-      description: 'Balance suns and moons with no three identical in a row.',
+      description: 'Balance sun and moon — max two adjacent.',
       icon: Icons.brightness_4_outlined,
       color: AppTheme.warning,
       route: '/tango',
@@ -195,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen>
       id: 'patchable',
       title: 'Patchable',
       category: 'Puzzle',
-      description: 'Fit geometric polyomino pieces to complete the board.',
+      description: 'Fit geometric pieces to fill the board.',
       icon: Icons.dashboard_outlined,
       color: AppTheme.info,
       route: '/patchable',
@@ -204,254 +206,298 @@ class _HomeScreenState extends State<HomeScreen>
     ),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
-    )..forward();
-    _entryFade = CurvedAnimation(
-      parent: _entryController,
-      curve: AppTheme.calmCurve,
-    );
-  }
+  static final List<GameInfo> _featuredPool = [
+    _games[1], // Sudoku
+    _games[2], // 2048
+    _games[4], // Connect Four
+    _games[11], // Tango
+  ];
 
   @override
   void dispose() {
-    _entryController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  List<GameInfo> _filterGames() {
+    final q = _query.trim().toLowerCase();
+    return _games.where((g) {
+      final matchesCat = _selectedCategory == 'All'
+          ? true
+          : _selectedCategory == 'Multiplayer'
+              ? g.supportsMultiplayer
+              : g.category == _selectedCategory;
+      final matchesQuery = q.isEmpty ||
+          g.title.toLowerCase().contains(q) ||
+          g.description.toLowerCase().contains(q) ||
+          g.category.toLowerCase().contains(q);
+      return matchesCat && matchesQuery;
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredGames = _selectedCategory == 'All'
-        ? _games
-        : _games.where((g) => g.category == _selectedCategory).toList();
-    final multiplayerCount =
-        filteredGames.where((g) => g.supportsMultiplayer).length;
+    final c = galleryColors(context);
     final isDesktop = ResponsiveLayout.isDesktop(context);
     final isTablet = ResponsiveLayout.isTablet(context);
-
     final crossAxisCount = isDesktop
-        ? 3
+        ? 4
         : isTablet
             ? 3
             : 2;
 
+    final filtered = _filterGames();
+    final featured = _featuredPool[_featuredIndex % _featuredPool.length];
+    ThemeController? themeCtrl;
+    try {
+      themeCtrl = context.watch<ThemeController>();
+    } catch (_) {}
+
     return Scaffold(
-      backgroundColor: AppTheme.obsidianCanvas,
+      backgroundColor: c.background,
       body: Stack(
         children: [
           const PrecisionBackground(),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 960),
-                child: FadeTransition(
-                  opacity: _entryFade,
-                  child: CustomScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    slivers: [
-                      // Precision asymmetric header
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Lazy Games',
-                                      style: isDesktop
-                                          ? AppTheme.displayLg
-                                          : AppTheme.displayLgMobile,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${_games.length} mind and board games',
-                                      style: AppTheme.bodyMd,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: AppTheme.panelDecoration(
-                                  color: AppTheme.graphitePanel,
-                                  borderRadius: AppTheme.radiusChip,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
-                                        color: AppTheme.accent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '${filteredGames.length} / ${_games.length}',
-                                      style: AppTheme.mono(
-                                        fontSize: 12,
-                                        color: AppTheme.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                constraints: const BoxConstraints(maxWidth: 1080),
+                child: Column(
+                  children: [
+                    // Clean Sticky App Header (not a website masthead)
+                    Container(
+                      height: 60,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: c.background,
+                        border: Border(
+                          bottom: BorderSide(color: c.border, width: 1),
                         ),
                       ),
-
-                      // Compact suite progress & quick mode legend strip
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                          child: Container(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              borderRadius: BorderRadius.circular(2.5),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'LAZY GAMES',
+                            style: displayStyle(
+                              context,
+                              fontSize: 28,
+                              height: 1.0,
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            decoration: AppTheme.panelDecoration(
-                              color: AppTheme.graphitePanel,
-                              borderRadius: AppTheme.radiusCard,
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(color: c.border, width: 1),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                AppProgressBar(
-                                  value: filteredGames.length / _games.length,
-                                  label: _selectedCategory == 'All'
-                                      ? 'Catalog filter'
-                                      : 'Filtered: $_selectedCategory',
-                                  trailingText:
-                                      '$multiplayerCount multiplayer · ${filteredGames.length - multiplayerCount} solo',
-                                  color: AppTheme.accent,
-                                  height: 3,
+                            child: Text(
+                              '${filtered.length} ${filtered.length == 1 ? 'game' : 'games'}',
+                              style: monoStyle(
+                                context,
+                                fontSize: 10.5,
+                                color: c.mutedText,
+                              ),
+                            ),
+                          ),
+                          if (themeCtrl != null) ...[
+                            const SizedBox(width: 10),
+                            EditorialLightSwitch(
+                              isDark: themeCtrl.isDark,
+                              onToggle: themeCtrl.toggle,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    // Scrollable App Body
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Featured Quick-Pick Spotlight Card
+                            _FeaturedCard(
+                              game: featured,
+                              onPlay: () => _showModeSelection(context, featured),
+                              onShuffle: () => setState(
+                                () => _featuredIndex =
+                                    (_featuredIndex + 1) % _featuredPool.length,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Search Bar + Filter Row
+                            TextField(
+                              controller: _searchController,
+                              onChanged: (v) => setState(() => _query = v),
+                              style: bodyStyle(context, color: c.bone),
+                              decoration: InputDecoration(
+                                hintText: 'Search games...',
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: 18,
+                                  color: c.mutedText,
                                 ),
-                              ],
+                                suffixIcon: _query.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: c.mutedText,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() => _query = '');
+                                        },
+                                      )
+                                    : null,
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
+                            const SizedBox(height: 12),
 
-                      // Segmented category filter rail
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
-                          child: SizedBox(
-                            height: 38,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
-                              itemCount: _categories.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (context, idx) {
-                                final cat = _categories[idx];
-                                final isSelected = _selectedCategory == cat;
-                                return GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    setState(() => _selectedCategory = cat);
-                                  },
-                                  child: AnimatedContainer(
-                                    duration: AppTheme.motionFast,
-                                    curve: AppTheme.calmCurve,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? AppTheme.elevatedSlate
-                                          : AppTheme.graphitePanel,
-                                      borderRadius: BorderRadius.circular(
-                                        AppTheme.radiusChip,
+                            // Clean Filter Chips
+                            SizedBox(
+                              height: 36,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _categories.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (context, idx) {
+                                  final cat = _categories[idx];
+                                  final active = _selectedCategory == cat;
+                                  return GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _selectedCategory = cat);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: AppTheme.motionFast,
+                                      curve: AppTheme.calmCurve,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
                                       ),
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? AppTheme.accent.withValues(
-                                                alpha: 0.65,
-                                              )
-                                            : AppTheme.borderHairline,
-                                        width: 1,
+                                      decoration: BoxDecoration(
+                                        color: active ? c.bone : c.surface,
+                                        borderRadius: BorderRadius.circular(
+                                          AppTheme.radiusChip,
+                                        ),
+                                        border: Border.all(
+                                          color: active ? c.bone : c.border,
+                                          width: 1,
+                                        ),
                                       ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      cat,
-                                      style: AppTheme.buttonLabel.copyWith(
-                                        fontSize: 13,
-                                        color: isSelected
-                                            ? AppTheme.textPrimary
-                                            : AppTheme.textSecondary,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        cat,
+                                        style: bodyStyle(
+                                          context,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: active ? c.boneInk : c.bodyText,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
+                            const SizedBox(height: 18),
 
-                      // Responsive Game Grid
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: isDesktop ? 1.08 : 0.86,
-                          ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final game = filteredGames[index];
-                              return _GameCard(
-                                game: game,
-                                onTap: () => _showModeSelection(context, game),
-                              );
-                            },
-                            childCount: filteredGames.length,
-                          ),
-                        ),
-                      ),
+                            // Game Grid
+                            if (filtered.isEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(vertical: 48),
+                                decoration: BoxDecoration(
+                                  color: c.surface,
+                                  borderRadius:
+                                      BorderRadius.circular(AppTheme.radiusCard),
+                                  border: Border.all(color: c.border, width: 1),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.search_off_rounded,
+                                      color: c.mutedText,
+                                      size: 28,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      'No games match your filter',
+                                      style: bodyStyle(
+                                        context,
+                                        fontWeight: FontWeight.w500,
+                                        color: c.bone,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() {
+                                          _query = '';
+                                          _selectedCategory = 'All';
+                                        });
+                                      },
+                                      child: const Text('Reset filters'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: isDesktop ? 0.92 : 0.84,
+                                ),
+                                itemCount: filtered.length,
+                                itemBuilder: (context, index) {
+                                  final game = filtered[index];
+                                  return _GameCard(
+                                    game: game,
+                                    onTap: () => _showModeSelection(context, game),
+                                  );
+                                },
+                              ),
 
-                      // Quiet footer
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-                          child: Column(
-                            children: [
-                              const Divider(),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Local · Wi-Fi · Online',
-                                style: AppTheme.mono(
-                                  fontSize: 11,
-                                  color: AppTheme.textMuted,
+                            const SizedBox(height: 24),
+                            Center(
+                              child: Text(
+                                'Solo · Pass & play · Local Wi-Fi · Online',
+                                style: bodyStyle(
+                                  context,
+                                  fontSize: 12,
+                                  color: c.mutedText,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -462,190 +508,159 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showModeSelection(BuildContext context, GameInfo game) {
+    final c = galleryColors(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (sheetContext) {
         return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 16,
           ),
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: AppTheme.panelDecoration(
-                  color: AppTheme.graphitePanel,
-                  borderColor: AppTheme.borderStrong,
-                  borderRadius: AppTheme.radiusSheet,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
+                  border: Border.all(color: c.borderStrong, width: 1),
                 ),
                 child: SafeArea(
                   top: false,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            GameVisual(gameId: game.id, size: 44),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    game.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.headlineMd,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          GameVisual(gameId: game.id, size: 50),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  game.title.toUpperCase(),
+                                  style: displayStyle(context, fontSize: 30),
+                                ),
+                                Text(
+                                  game.description,
+                                  style: bodyStyle(
+                                    context,
+                                    fontSize: 12.5,
+                                    color: c.mutedText,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Select play mode',
-                                    style: AppTheme.bodySm.copyWith(
-                                      color: AppTheme.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            IconButton(
-                              onPressed: () => Navigator.pop(sheetContext),
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                color: AppTheme.textSecondary,
-                                size: 20,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        const Divider(),
-                        const SizedBox(height: 20),
-                        if (game.supportsSinglePlayer &&
-                            game.supportsMultiplayer) ...[
-                          GlassButton(
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Play solo'),
-                            isPrimary: true,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              Provider.of<NetworkManager>(
-                                context,
-                                listen: false,
-                              ).stop();
-                              Navigator.pushNamed(
-                                context,
-                                game.route,
-                                arguments: {'network': false, 'isSolo': true},
-                              );
-                            },
                           ),
-                          const SizedBox(height: 10),
-                          GlassButton(
-                            icon: const Icon(Icons.devices_rounded),
-                            label: const Text('Pass and play'),
-                            isPrimary: false,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              Provider.of<NetworkManager>(
-                                context,
-                                listen: false,
-                              ).stop();
-                              Navigator.pushNamed(
-                                context,
-                                game.route,
-                                arguments: {'network': false, 'isSolo': false},
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          GlassButton(
-                            icon: const Icon(Icons.wifi_rounded),
-                            label: const Text('Local Wi-Fi (2 devices)'),
-                            isPrimary: false,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              _showNetworkLobby(context, game);
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          GlassButton(
-                            icon: const Icon(Icons.public_rounded),
-                            label: const Text('Online multiplayer'),
-                            isPrimary: false,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              _showOnlineLobby(context, game);
-                            },
-                          ),
-                        ] else if (game.supportsMultiplayer) ...[
-                          GlassButton(
-                            icon: const Icon(Icons.devices_rounded),
-                            label: const Text('Pass and play'),
-                            isPrimary: true,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              Provider.of<NetworkManager>(
-                                context,
-                                listen: false,
-                              ).stop();
-                              Navigator.pushNamed(
-                                context,
-                                game.route,
-                                arguments: {'network': false, 'isSolo': false},
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          GlassButton(
-                            icon: const Icon(Icons.wifi_rounded),
-                            label: const Text('Local Wi-Fi (2 devices)'),
-                            isPrimary: false,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              _showNetworkLobby(context, game);
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          GlassButton(
-                            icon: const Icon(Icons.public_rounded),
-                            label: const Text('Online multiplayer'),
-                            isPrimary: false,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              _showOnlineLobby(context, game);
-                            },
-                          ),
-                        ] else ...[
-                          GlassButton(
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Play solo'),
-                            isPrimary: true,
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              Provider.of<NetworkManager>(
-                                context,
-                                listen: false,
-                              ).stop();
-                              Navigator.pushNamed(
-                                context,
-                                game.route,
-                                arguments: {'network': false, 'isSolo': true},
-                              );
-                            },
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, color: c.mutedText, size: 20),
+                            onPressed: () => Navigator.pop(sheetContext),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 18),
+                      Divider(color: c.border, thickness: 1),
+                      const SizedBox(height: 18),
+                      if (game.supportsSinglePlayer && game.supportsMultiplayer) ...[
+                        GlassButton(
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('Play solo'),
+                          isPrimary: true,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            Provider.of<NetworkManager>(context, listen: false).stop();
+                            Navigator.pushNamed(context, game.route,
+                                arguments: {'network': false, 'isSolo': true});
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          icon: const Icon(Icons.devices_rounded),
+                          label: const Text('Pass & play'),
+                          isPrimary: false,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            Provider.of<NetworkManager>(context, listen: false).stop();
+                            Navigator.pushNamed(context, game.route,
+                                arguments: {'network': false, 'isSolo': false});
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          icon: const Icon(Icons.wifi_rounded),
+                          label: const Text('Local Wi-Fi (2 devices)'),
+                          isPrimary: false,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _showNetworkLobby(context, game);
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          icon: const Icon(Icons.public_rounded),
+                          label: const Text('Online multiplayer'),
+                          isPrimary: false,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _showOnlineLobby(context, game);
+                          },
+                        ),
+                      ] else if (game.supportsMultiplayer) ...[
+                        GlassButton(
+                          icon: const Icon(Icons.devices_rounded),
+                          label: const Text('Pass & play'),
+                          isPrimary: true,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            Provider.of<NetworkManager>(context, listen: false).stop();
+                            Navigator.pushNamed(context, game.route,
+                                arguments: {'network': false, 'isSolo': false});
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          icon: const Icon(Icons.wifi_rounded),
+                          label: const Text('Local Wi-Fi (2 devices)'),
+                          isPrimary: false,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _showNetworkLobby(context, game);
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          icon: const Icon(Icons.public_rounded),
+                          label: const Text('Online multiplayer'),
+                          isPrimary: false,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _showOnlineLobby(context, game);
+                          },
+                        ),
+                      ] else ...[
+                        GlassButton(
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('Play solo'),
+                          isPrimary: true,
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            Provider.of<NetworkManager>(context, listen: false).stop();
+                            Navigator.pushNamed(context, game.route,
+                                arguments: {'network': false, 'isSolo': true});
+                          },
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -657,6 +672,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showNetworkLobby(BuildContext context, GameInfo game) {
+    final c = galleryColors(context);
     Provider.of<NetworkManager>(context, listen: false).stop();
     showModalBottomSheet(
       context: context,
@@ -664,12 +680,13 @@ class _HomeScreenState extends State<HomeScreen>
       enableDrag: false,
       isDismissible: false,
       backgroundColor: Colors.transparent,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (context) => NetworkLobbySheet(game: game),
     );
   }
 
   void _showOnlineLobby(BuildContext context, GameInfo game) {
+    final c = galleryColors(context);
     Provider.of<SupabaseRoomManager>(context, listen: false).leaveRoom();
     showModalBottomSheet(
       context: context,
@@ -677,12 +694,107 @@ class _HomeScreenState extends State<HomeScreen>
       enableDrag: false,
       isDismissible: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppTheme.modalBarrier,
+      barrierColor: c.modalBarrier,
       builder: (context) => OnlineLobbySheet(
         gameId: game.id,
         gameTitle: game.title,
         gameColor: game.color,
         gameRoute: game.route,
+      ),
+    );
+  }
+}
+
+class _FeaturedCard extends StatelessWidget {
+  final GameInfo game;
+  final VoidCallback onPlay;
+  final VoidCallback onShuffle;
+
+  const _FeaturedCard({
+    required this.game,
+    required this.onPlay,
+    required this.onShuffle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = galleryColors(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.borderStrong, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.accentSoft,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Featured · ${game.category}',
+                        style: monoStyle(
+                          context,
+                          fontSize: 10,
+                          color: c.accent,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: onShuffle,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.shuffle_rounded,
+                          size: 15,
+                          color: c.mutedText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  game.title.toUpperCase(),
+                  style: displayStyle(context, fontSize: 38, height: 0.94),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  game.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: bodyStyle(context, fontSize: 13.5, color: c.mutedText),
+                ),
+                const SizedBox(height: 14),
+                GlassButton(
+                  isFullWidth: false,
+                  isPrimary: true,
+                  color: c.accent,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Play now'),
+                  onPressed: onPlay,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          GameVisual(gameId: game.id, size: 88),
+        ],
       ),
     );
   }
@@ -704,12 +816,11 @@ class _GameCardState extends State<_GameCard> {
 
   @override
   Widget build(BuildContext context) {
-    final game = widget.game;
-    final activeBorder = _hovered || _pressed
-        ? AppTheme.borderStrong
-        : AppTheme.borderHairline;
+    final c = galleryColors(context);
+    final g = widget.game;
 
     return MouseRegion(
+      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
@@ -718,44 +829,51 @@ class _GameCardState extends State<_GameCard> {
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _pressed ? 0.98 : 1.0,
+          scale: _pressed ? 0.975 : 1.0,
           duration: const Duration(milliseconds: 90),
           curve: AppTheme.calmCurve,
           child: AnimatedContainer(
             duration: AppTheme.motionFast,
-            curve: AppTheme.calmCurve,
             padding: const EdgeInsets.all(14),
-            decoration: AppTheme.panelDecoration(
-              color: _hovered ? AppTheme.elevatedSlate : AppTheme.anodizedCard,
-              borderColor: activeBorder,
-              borderRadius: AppTheme.radiusCard,
+            decoration: BoxDecoration(
+              color: _hovered ? c.surfaceRaised : c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+              border: Border.all(
+                color: _hovered ? c.accent.withValues(alpha: 0.65) : c.border,
+                width: 1,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top metadata row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      game.category,
-                      style: AppTheme.mono(
-                        fontSize: 10.5,
-                        color: AppTheme.textMuted,
+                      g.category,
+                      style: monoStyle(
+                        context,
+                        fontSize: 9.5,
+                        color: c.mutedText,
                       ),
                     ),
-                    Tooltip(
-                      message: game.supportsMultiplayer
-                          ? 'Multiplayer available'
-                          : 'Solo play',
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: game.supportsMultiplayer
-                              ? AppTheme.accent
-                              : AppTheme.borderStrong,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: g.supportsMultiplayer
+                            ? c.accentSoft
+                            : c.surfaceRaised,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        g.supportsMultiplayer ? 'Multi' : 'Solo',
+                        style: monoStyle(
+                          context,
+                          fontSize: 9,
+                          color: g.supportsMultiplayer ? c.accent : c.mutedText,
                         ),
                       ),
                     ),
@@ -763,26 +881,24 @@ class _GameCardState extends State<_GameCard> {
                 ),
                 const Spacer(),
                 Center(
-                  child: GameVisual(
-                    gameId: game.id,
-                    color: game.color,
-                    size: 56,
-                  ),
+                  child: GameVisual(gameId: g.id, size: 60),
                 ),
                 const Spacer(),
                 Text(
-                  game.title,
+                  g.title.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.titleCard,
+                  style: displayStyle(context, fontSize: 24, height: 0.96),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  game.description,
+                  g.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodySm.copyWith(
-                    color: AppTheme.textSecondary,
+                  style: bodyStyle(
+                    context,
+                    fontSize: 12,
+                    color: c.mutedText,
                     height: 1.35,
                   ),
                 ),
@@ -823,6 +939,7 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final netManager = Provider.of<NetworkManager>(context);
 
     if (netManager.isConnected && !_navigated) {
@@ -830,32 +947,28 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.pop(context);
-          Navigator.pushNamed(
-            context,
-            widget.game.route,
-            arguments: {'network': true},
-          );
+          Navigator.pushNamed(context, widget.game.route, arguments: {'network': true});
         }
       });
     }
 
     return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: AppTheme.panelDecoration(
-              color: AppTheme.graphitePanel,
-              borderColor: AppTheme.borderStrong,
-              borderRadius: AppTheme.radiusSheet,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
+              border: Border.all(color: c.borderStrong, width: 1),
             ),
             child: SafeArea(
               top: false,
@@ -869,14 +982,11 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: AppTheme.keycapDecoration(
-                            borderRadius: AppTheme.radiusChip,
+                          decoration: BoxDecoration(
+                            color: c.surfaceRaised,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.wifi_rounded,
-                            color: AppTheme.accent,
-                            size: 20,
-                          ),
+                          child: Icon(Icons.wifi_rounded, color: c.accent, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -885,27 +995,22 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                             children: [
                               Text(
                                 'Local Wi-Fi · ${widget.game.title}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.headlineMd.copyWith(
-                                  fontSize: 18,
+                                style: bodyStyle(
+                                  context,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.bone,
                                 ),
                               ),
                               Text(
-                                'Same wireless network required',
-                                style: AppTheme.bodySm.copyWith(
-                                  color: AppTheme.textMuted,
-                                ),
+                                'Connect two devices on the same network',
+                                style: bodyStyle(context, fontSize: 12, color: c.mutedText),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: AppTheme.textSecondary,
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.close_rounded, color: c.mutedText, size: 20),
                           onPressed: () async {
                             await netManager.stop();
                             if (context.mounted) Navigator.pop(context);
@@ -913,33 +1018,29 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    const Divider(),
-                    const SizedBox(height: 20),
-                    if (netManager.role == NetworkRole.none &&
-                        !_showJoinInput) ...[
+                    const SizedBox(height: 18),
+                    Divider(color: c.border, thickness: 1),
+                    const SizedBox(height: 18),
+                    if (netManager.role == NetworkRole.none && !_showJoinInput) ...[
                       Row(
                         children: [
                           Expanded(
-                            child: _LobbyChoiceCard(
+                            child: _ChoiceCard(
                               icon: Icons.dns_outlined,
-                              label: 'Host game',
-                              subtitle: kIsWeb ? 'Mobile only' : 'Create lobby',
+                              title: 'Host game',
+                              subtitle: kIsWeb ? 'Mobile only' : 'Port 4040',
                               enabled: !kIsWeb,
-                              onTap: kIsWeb
-                                  ? null
-                                  : () => netManager.hostGame(4040),
+                              onTap: kIsWeb ? null : () => netManager.hostGame(4040),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: _LobbyChoiceCard(
+                            child: _ChoiceCard(
                               icon: Icons.wifi_find_rounded,
-                              label: 'Join game',
+                              title: 'Join game',
                               subtitle: 'Enter host IP',
                               enabled: true,
-                              onTap: () =>
-                                  setState(() => _showJoinInput = true),
+                              onTap: () => setState(() => _showJoinInput = true),
                             ),
                           ),
                         ],
@@ -947,9 +1048,10 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                     ] else if (netManager.role == NetworkRole.host) ...[
                       Container(
                         padding: const EdgeInsets.all(16),
-                        decoration: AppTheme.panelDecoration(
-                          color: AppTheme.anodizedCard,
-                          borderRadius: AppTheme.radiusCard,
+                        decoration: BoxDecoration(
+                          color: c.background,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                          border: Border.all(color: c.border, width: 1),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -957,44 +1059,19 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                             const AppProgressBar(
                               value: null,
                               label: 'Waiting for opponent',
-                              color: AppTheme.accent,
-                              height: 3,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 14),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                Text('Local IP', style: bodyStyle(context, fontSize: 13, color: c.mutedText)),
                                 Text(
-                                  'Local IP',
-                                  style: AppTheme.bodySm.copyWith(
-                                    color: AppTheme.textMuted,
-                                  ),
-                                ),
-                                Text(
-                                  netManager.localIp ?? 'Fetching',
-                                  style: AppTheme.mono(
-                                    fontSize: 15,
-                                    color: AppTheme.accent,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Port',
-                                  style: AppTheme.bodySm.copyWith(
-                                    color: AppTheme.textMuted,
-                                  ),
-                                ),
-                                Text(
-                                  '4040',
-                                  style: AppTheme.mono(
-                                    fontSize: 13,
-                                    color: AppTheme.textPrimary,
+                                  netManager.localIp ?? 'Fetching...',
+                                  style: monoStyle(
+                                    context,
+                                    fontSize: 14,
+                                    color: c.accent,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ],
@@ -1002,57 +1079,36 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       GlassButton(
                         isPrimary: false,
-                        color: AppTheme.danger,
+                        color: c.accent,
                         label: const Text('Cancel hosting'),
                         onPressed: () => netManager.stop(),
                       ),
                     ] else ...[
                       if (netManager.isSearching) ...[
-                        const AppProgressBar(
-                          value: null,
-                          label: 'Connecting to host',
-                          color: AppTheme.accent,
-                          height: 3,
-                        ),
-                        const SizedBox(height: 16),
+                        const AppProgressBar(value: null, label: 'Connecting to host'),
+                        const SizedBox(height: 12),
                       ] else ...[
-                        Text(
-                          'Host IP address',
-                          style: AppTheme.bodySm.copyWith(
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
                         TextField(
                           controller: _ipController,
-                          style: AppTheme.mono(
-                            fontSize: 15,
-                            color: AppTheme.textPrimary,
-                          ),
+                          style: monoStyle(context, fontSize: 14, color: c.bone),
                           decoration: const InputDecoration(
+                            labelText: 'Host IP address',
                             hintText: '192.168.1.100',
                           ),
                           keyboardType: TextInputType.number,
                           inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9\.\:]'),
-                            ),
+                            FilteringTextInputFormatter.allow(RegExp(r'[0-9\.\:]')),
                           ],
-                          onSubmitted: (val) =>
-                              _connectToHost(context, netManager, val),
+                          onSubmitted: (val) => _connect(context, netManager, val),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         GlassButton(
                           isPrimary: true,
                           label: const Text('Connect'),
-                          onPressed: () => _connectToHost(
-                            context,
-                            netManager,
-                            _ipController.text,
-                          ),
+                          onPressed: () => _connect(context, netManager, _ipController.text),
                         ),
                       ],
                       const SizedBox(height: 8),
@@ -1074,7 +1130,7 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
     );
   }
 
-  Future<void> _connectToHost(
+  Future<void> _connect(
     BuildContext context,
     NetworkManager netManager,
     String rawIp,
@@ -1084,23 +1140,21 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
     try {
       await netManager.joinGame(ip, 4040);
     } catch (e) {
-      if (context.mounted) {
-        AppSnackBar.showError(context, 'Failed to connect: $e');
-      }
+      if (context.mounted) AppSnackBar.showError(context, 'Failed to connect: $e');
     }
   }
 }
 
-class _LobbyChoiceCard extends StatelessWidget {
+class _ChoiceCard extends StatelessWidget {
   final IconData icon;
-  final String label;
+  final String title;
   final String subtitle;
   final bool enabled;
   final VoidCallback? onTap;
 
-  const _LobbyChoiceCard({
+  const _ChoiceCard({
     required this.icon,
-    required this.label,
+    required this.title,
     required this.subtitle,
     required this.enabled,
     this.onTap,
@@ -1108,32 +1162,38 @@ class _LobbyChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusCard),
       child: Opacity(
-        opacity: enabled ? 1.0 : 0.45,
+        opacity: enabled ? 1.0 : 0.4,
         child: Container(
-          height: 100,
+          height: 98,
           padding: const EdgeInsets.all(14),
-          decoration: AppTheme.panelDecoration(
-            color: AppTheme.anodizedCard,
-            borderColor: enabled
-                ? AppTheme.borderStrong
-                : AppTheme.borderHairline,
-            borderRadius: AppTheme.radiusCard,
+          decoration: BoxDecoration(
+            color: c.background,
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            border: Border.all(
+              color: enabled ? c.borderStrong : c.border,
+              width: 1,
+            ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: AppTheme.accent, size: 22),
+              Icon(icon, color: c.accent, size: 22),
               const SizedBox(height: 8),
-              Text(label, style: AppTheme.titleCard.copyWith(fontSize: 14)),
-              const SizedBox(height: 2),
               Text(
-                subtitle,
-                style: AppTheme.mono(fontSize: 10, color: AppTheme.textMuted),
+                title,
+                style: bodyStyle(
+                  context,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: c.bone,
+                ),
               ),
+              Text(subtitle, style: monoStyle(context, fontSize: 10, color: c.mutedText)),
             ],
           ),
         ),

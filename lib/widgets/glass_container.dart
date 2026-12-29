@@ -3,9 +3,7 @@ import 'package:lazy_games/theme/app_theme.dart';
 
 enum GlassElevation { low, medium, high }
 
-/// Matte anodized panel container replacing heavy BackdropFilter glassmorphism.
-/// Uses surface luminance steps and crisp 1px hairline borders — zero outer
-/// neon glows, zero GPU-heavy blur stacks.
+/// Matte card container matching the modern Obsidian / Bone palette.
 class GlassContainer extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -44,38 +42,24 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color defaultFill;
-    Color defaultBorder;
-
-    switch (elevation) {
-      case GlassElevation.low:
-        defaultFill = AppTheme.anodizedCard;
-        defaultBorder = AppTheme.borderHairline;
-        break;
-      case GlassElevation.medium:
-        defaultFill = AppTheme.anodizedCard;
-        defaultBorder = AppTheme.borderStrong;
-        break;
-      case GlassElevation.high:
-        defaultFill = AppTheme.graphitePanel;
-        defaultBorder = AppTheme.borderStrong;
-        break;
-    }
-
-    final resolvedFill = fillColor ?? defaultFill;
-    final resolvedBorder = borderColor ?? defaultBorder;
-
+    final c = galleryColors(context);
     return Container(
       width: width,
       height: height,
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: gradient == null ? resolvedFill : null,
+        color: gradient == null
+            ? (fillColor ??
+                (elevation == GlassElevation.high ? c.surfaceRaised : c.surface))
+            : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: resolvedBorder, width: borderWidth),
-        boxShadow: boxShadow,
+        border: Border.all(
+          color: borderColor ??
+              (elevation == GlassElevation.high ? c.borderStrong : c.border),
+          width: borderWidth,
+        ),
       ),
       child: child,
     );

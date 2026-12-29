@@ -1,60 +1,318 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// Monolith Precision design system tokens for Lazy Games.
-///
-/// Matte obsidian-slate neutrals, crisp hairlines, a single muted amber accent
-/// (saturation < 70%), and tabular monospace telemetry. Zero neon, zero pure
-/// black, zero glow halos.
+/// Semantic color tokens inspired by the portfolio's Obsidian / Warm Bone /
+/// Cinema Vermilion palette — adapted for a modern, tactile games app.
+/// Supports seamless live switching between Obsidian Dark and Warm Bone Light.
+@immutable
+class GalleryColors extends ThemeExtension<GalleryColors> {
+  final Color background;
+  final Color surface;
+  final Color surfaceRaised;
+  final Color bone;
+  final Color boneInk;
+  final Color bodyText;
+  final Color mutedText;
+  final Color border;
+  final Color borderStrong;
+  final Color borderOnBone;
+  final Color accent; // Cinema vermilion
+  final Color accentSoft;
+  final Color success; // Print sage
+  final Color successSoft;
+  final Color warning; // Print ochre
+  final Color warningSoft;
+  final Color info; // Print slate steel
+  final Color infoSoft;
+  final Color playerA;
+  final Color playerB;
+  final Color modalBarrier;
+
+  const GalleryColors({
+    required this.background,
+    required this.surface,
+    required this.surfaceRaised,
+    required this.bone,
+    required this.boneInk,
+    required this.bodyText,
+    required this.mutedText,
+    required this.border,
+    required this.borderStrong,
+    required this.borderOnBone,
+    required this.accent,
+    required this.accentSoft,
+    required this.success,
+    required this.successSoft,
+    required this.warning,
+    required this.warningSoft,
+    required this.info,
+    required this.infoSoft,
+    required this.playerA,
+    required this.playerB,
+    required this.modalBarrier,
+  });
+
+  static const GalleryColors obsidian = GalleryColors(
+    background: Color(0xFF0E0E0E),
+    surface: Color(0xFF161614),
+    surfaceRaised: Color(0xFF1F1F1C),
+    bone: Color(0xFFEDEAE3),
+    boneInk: Color(0xFF0E0E0E),
+    bodyText: Color(0xFFD6D2C9),
+    mutedText: Color(0xFF96958F),
+    border: Color(0x1CEDEAE3), // 11% crisp subtle edge
+    borderStrong: Color(0x42EDEAE3), // 26% hover/active edge
+    borderOnBone: Color(0x240E0E0E),
+    accent: Color(0xFFD9381E), // Cinema vermilion
+    accentSoft: Color(0x20D9381E),
+    success: Color(0xFF5F9E78),
+    successSoft: Color(0x205F9E78),
+    warning: Color(0xFFC9953B),
+    warningSoft: Color(0x20C9953B),
+    info: Color(0xFF6B8BA4),
+    infoSoft: Color(0x206B8BA4),
+    playerA: Color(0xFFEDEAE3),
+    playerB: Color(0xFFD9381E),
+    modalBarrier: Color(0xC2090908),
+  );
+
+  static const GalleryColors boneLight = GalleryColors(
+    background: Color(0xFFEDEAE3),
+    surface: Color(0xFFF6F4EF),
+    surfaceRaised: Color(0xFFE2DFD6),
+    bone: Color(0xFF121211),
+    boneInk: Color(0xFFF6F4EF),
+    bodyText: Color(0xFF2B2A26),
+    mutedText: Color(0xFF63615B),
+    border: Color(0x1A0E0E0E), // 10% warm stone edge
+    borderStrong: Color(0x420E0E0E),
+    borderOnBone: Color(0x24EDEAE3),
+    accent: Color(0xFFC43018),
+    accentSoft: Color(0x18C43018),
+    success: Color(0xFF2F6F4E),
+    successSoft: Color(0x182F6F4E),
+    warning: Color(0xFF9A6A1F),
+    warningSoft: Color(0x189A6A1F),
+    info: Color(0xFF3E607A),
+    infoSoft: Color(0x183E607A),
+    playerA: Color(0xFF121211),
+    playerB: Color(0xFFC43018),
+    modalBarrier: Color(0xA60E0E0E),
+  );
+
+  @override
+  GalleryColors copyWith({
+    Color? background,
+    Color? surface,
+    Color? surfaceRaised,
+    Color? bone,
+    Color? boneInk,
+    Color? bodyText,
+    Color? mutedText,
+    Color? border,
+    Color? borderStrong,
+    Color? borderOnBone,
+    Color? accent,
+    Color? accentSoft,
+    Color? success,
+    Color? successSoft,
+    Color? warning,
+    Color? warningSoft,
+    Color? info,
+    Color? infoSoft,
+    Color? playerA,
+    Color? playerB,
+    Color? modalBarrier,
+  }) {
+    return GalleryColors(
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+      bone: bone ?? this.bone,
+      boneInk: boneInk ?? this.boneInk,
+      bodyText: bodyText ?? this.bodyText,
+      mutedText: mutedText ?? this.mutedText,
+      border: border ?? this.border,
+      borderStrong: borderStrong ?? this.borderStrong,
+      borderOnBone: borderOnBone ?? this.borderOnBone,
+      accent: accent ?? this.accent,
+      accentSoft: accentSoft ?? this.accentSoft,
+      success: success ?? this.success,
+      successSoft: successSoft ?? this.successSoft,
+      warning: warning ?? this.warning,
+      warningSoft: warningSoft ?? this.warningSoft,
+      info: info ?? this.info,
+      infoSoft: infoSoft ?? this.infoSoft,
+      playerA: playerA ?? this.playerA,
+      playerB: playerB ?? this.playerB,
+      modalBarrier: modalBarrier ?? this.modalBarrier,
+    );
+  }
+
+  @override
+  GalleryColors lerp(ThemeExtension<GalleryColors>? other, double t) {
+    if (other is! GalleryColors) return this;
+    return GalleryColors(
+      background: Color.lerp(background, other.background, t) ?? background,
+      surface: Color.lerp(surface, other.surface, t) ?? surface,
+      surfaceRaised:
+          Color.lerp(surfaceRaised, other.surfaceRaised, t) ?? surfaceRaised,
+      bone: Color.lerp(bone, other.bone, t) ?? bone,
+      boneInk: Color.lerp(boneInk, other.boneInk, t) ?? boneInk,
+      bodyText: Color.lerp(bodyText, other.bodyText, t) ?? bodyText,
+      mutedText: Color.lerp(mutedText, other.mutedText, t) ?? mutedText,
+      border: Color.lerp(border, other.border, t) ?? border,
+      borderStrong:
+          Color.lerp(borderStrong, other.borderStrong, t) ?? borderStrong,
+      borderOnBone:
+          Color.lerp(borderOnBone, other.borderOnBone, t) ?? borderOnBone,
+      accent: Color.lerp(accent, other.accent, t) ?? accent,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t) ?? accentSoft,
+      success: Color.lerp(success, other.success, t) ?? success,
+      successSoft: Color.lerp(successSoft, other.successSoft, t) ?? successSoft,
+      warning: Color.lerp(warning, other.warning, t) ?? warning,
+      warningSoft: Color.lerp(warningSoft, other.warningSoft, t) ?? warningSoft,
+      info: Color.lerp(info, other.info, t) ?? info,
+      infoSoft: Color.lerp(infoSoft, other.infoSoft, t) ?? infoSoft,
+      playerA: Color.lerp(playerA, other.playerA, t) ?? playerA,
+      playerB: Color.lerp(playerB, other.playerB, t) ?? playerB,
+      modalBarrier:
+          Color.lerp(modalBarrier, other.modalBarrier, t) ?? modalBarrier,
+    );
+  }
+}
+
+class ThemeController extends ChangeNotifier {
+  ThemeMode _mode;
+
+  ThemeController({ThemeMode initialMode = ThemeMode.dark})
+      : _mode = initialMode;
+
+  ThemeMode get mode => _mode;
+  bool get isDark => _mode == ThemeMode.dark;
+
+  void toggle() {
+    _mode = isDark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
+}
+
+GalleryColors galleryColors(BuildContext context) {
+  return Theme.of(context).extension<GalleryColors>() ?? GalleryColors.obsidian;
+}
+
+/// Display voice: Sofia Sans Extra Condensed (punchy app headlines & titles).
+TextStyle displayStyle(
+  BuildContext context, {
+  double fontSize = 32,
+  Color? color,
+  double height = 0.96,
+  double letterSpacing = 0.1,
+  double weightValue = 800,
+}) {
+  final c = galleryColors(context);
+  return TextStyle(
+    fontFamily: 'SofiaSansExtraCondensed',
+    fontFamilyFallback: const ['Manrope', 'sans-serif'],
+    fontSize: fontSize,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', weightValue)],
+    color: color ?? c.bone,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+}
+
+/// Body voice: Manrope (clean, legible modern interface copy).
+TextStyle bodyStyle(
+  BuildContext context, {
+  double fontSize = 14,
+  FontWeight fontWeight = FontWeight.w400,
+  Color? color,
+  double height = 1.48,
+  double letterSpacing = -0.05,
+}) {
+  final c = galleryColors(context);
+  return TextStyle(
+    fontFamily: 'Manrope',
+    fontFamilyFallback: const ['-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color ?? c.bodyText,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+}
+
+/// Telemetry voice: Martian Mono (tabular numbers, ratios, codes & timers).
+TextStyle monoStyle(
+  BuildContext context, {
+  double fontSize = 11.5,
+  FontWeight fontWeight = FontWeight.w400,
+  Color? color,
+  double letterSpacing = 0.15,
+  double height = 1.35,
+}) {
+  final c = galleryColors(context);
+  return TextStyle(
+    fontFamily: 'MartianMono',
+    fontFamilyFallback: const ['SF Mono', 'Menlo', 'Consolas', 'monospace'],
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontVariations: [
+      FontVariation(
+        'wght',
+        fontWeight == FontWeight.w500 || fontWeight == FontWeight.w600 ? 500 : 400,
+      ),
+    ],
+    color: color ?? c.mutedText,
+    letterSpacing: letterSpacing,
+    height: height,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
+
 class AppTheme {
-  // ─── Neutral Surface Ramp (Monolith Obsidian Slate) ────────────────────────
-  static const Color obsidianCanvas = Color(0xFF0E1012);
-  static const Color graphitePanel = Color(0xFF14171B);
-  static const Color anodizedCard = Color(0xFF1A1E23);
-  static const Color elevatedSlate = Color(0xFF22272E);
-  static const Color skeletonHighlight = Color(0xFF262C34);
+  static const Color obsidianCanvas = Color(0xFF0E0E0E);
+  static const Color graphitePanel = Color(0xFF161614);
+  static const Color anodizedCard = Color(0xFF161614);
+  static const Color elevatedSlate = Color(0xFF1F1F1C);
+  static const Color skeletonHighlight = Color(0xFF262622);
 
-  static const Color borderHairline = Color(0xFF2A3038);
-  static const Color borderStrong = Color(0xFF3A424D);
-  static const Color modalBarrier = Color(0xB808090B); // rgba(8,9,11,0.72)
+  static const Color borderHairline = Color(0x1CEDEAE3);
+  static const Color borderStrong = Color(0x42EDEAE3);
+  static const Color modalBarrier = Color(0xC2090908);
 
-  // ─── Text Roles (WCAG AA >= 4.5:1) ─────────────────────────────────────────
-  static const Color textPrimary = Color(0xFFECEEF0); // Ceramic primary
-  static const Color textSecondary = Color(0xFF9BA3AC); // Brushed pewter
-  static const Color textMuted = Color(0xFF767F8A); // Slate ash
+  static const Color textPrimary = Color(0xFFEDEAE3);
+  static const Color textSecondary = Color(0xFFD6D2C9);
+  static const Color textMuted = Color(0xFF96958F);
 
-  // ─── Singular Accent & Semantic Roles ──────────────────────────────────────
-  /// Muted aerospace signal amber (HSL 27°, S 68%, L 54%)
-  static const Color accent = Color(0xFFD9823B);
-  static const Color accentSoft = Color(0x1FD9823B); // 12% tint
+  static const Color accent = Color(0xFFD9381E);
+  static const Color accentSoft = Color(0x20D9381E);
 
-  /// Semantic status tones calibrated to the matte slate palette
-  static const Color success = Color(0xFF5FA882); // Toned sage
-  static const Color successSoft = Color(0x1F5FA882);
-  static const Color danger = Color(0xFFC95B55); // Toned rust
-  static const Color dangerSoft = Color(0x1FC95B55);
-  static const Color warning = Color(0xFFD49A4A); // Toned ochre
-  static const Color warningSoft = Color(0x1FD49A4A);
-  static const Color info = Color(0xFF6E92AC); // Glacier steel
-  static const Color infoSoft = Color(0x1F6E92AC);
+  static const Color success = Color(0xFF5F9E78);
+  static const Color successSoft = Color(0x205F9E78);
+  static const Color danger = Color(0xFFD9381E);
+  static const Color dangerSoft = Color(0x20D9381E);
+  static const Color warning = Color(0xFFC9953B);
+  static const Color warningSoft = Color(0x20C9953B);
+  static const Color info = Color(0xFF6B8BA4);
+  static const Color infoSoft = Color(0x206B8BA4);
 
-  // ─── Two-Player High-Contrast Pair (Colorblind-Safe) ───────────────────────
-  static const Color playerA = Color(0xFFE6EAEE); // Ceramic ice
-  static const Color playerB = Color(0xFFD9823B); // Signal amber
+  static const Color playerA = Color(0xFFEDEAE3);
+  static const Color playerB = Color(0xFFD9381E);
 
-  // ─── Industrial Matte Palette for Patchable Pieces ─────────────────────────
   static const List<Color> piecePalette = [
-    Color(0xFF5D82A0), // Slate blue
-    Color(0xFFD9823B), // Signal amber
-    Color(0xFF5FA882), // Toned sage
-    Color(0xFFC26D5E), // Dusty terracotta
-    Color(0xFF529294), // Steel teal
-    Color(0xFFB99B6B), // Warm sand
-    Color(0xFF8B7391), // Muted mauve
-    Color(0xFF7B8894), // Cool pewter
+    Color(0xFFD9381E),
+    Color(0xFF5F9E78),
+    Color(0xFFC9953B),
+    Color(0xFF6B8BA4),
+    Color(0xFF9B6B5C),
+    Color(0xFF7D8C78),
+    Color(0xFF8B7391),
+    Color(0xFF96958F),
   ];
 
-  // ─── Legacy Aliases (mapped cleanly to matte non-neon tokens) ──────────────
+  // Legacy aliases
   static const Color darkBackground = obsidianCanvas;
   static const Color cardBackground = anodizedCard;
   static const Color neonCyan = accent;
@@ -63,13 +321,13 @@ class AppTheme {
   static const Color neonOrange = warning;
   static const Color neonPink = danger;
 
-  // ─── Radii & Spacing Scale (4px grid) ──────────────────────────────────────
+  // Refined modern app radii (balanced — neither brutalist 0px nor bubbly pills)
   static const double radiusXs = 4.0;
-  static const double radiusSm = 8.0;
-  static const double radiusChip = 10.0;
-  static const double radiusControl = 12.0;
-  static const double radiusCard = 16.0;
-  static const double radiusSheet = 20.0;
+  static const double radiusSm = 6.0;
+  static const double radiusChip = 8.0;
+  static const double radiusControl = 10.0;
+  static const double radiusCard = 12.0;
+  static const double radiusSheet = 16.0;
 
   static const double spaceXs = 4.0;
   static const double spaceSm = 8.0;
@@ -79,236 +337,105 @@ class AppTheme {
   static const double space2xl = 32.0;
 
   static const Curve calmCurve = Cubic(0.22, 1.0, 0.36, 1.0);
-  static const Duration motionFast = Duration(milliseconds: 120);
-  static const Duration motionMedium = Duration(milliseconds: 220);
+  static const Duration motionFast = Duration(milliseconds: 160);
+  static const Duration motionMedium = Duration(milliseconds: 260);
 
-  // ─── Typography (Space Grotesk / Plus Jakarta Sans / JetBrains Mono) ───────
-  static TextStyle get displayLg => GoogleFonts.spaceGrotesk(
-    fontSize: 36,
-    height: 40 / 36,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.9,
-    color: textPrimary,
-  );
-
-  static TextStyle get displayLgMobile => GoogleFonts.spaceGrotesk(
-    fontSize: 30,
-    height: 34 / 30,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.75,
-    color: textPrimary,
-  );
-
-  static TextStyle get headlineMd => GoogleFonts.spaceGrotesk(
-    fontSize: 20,
-    height: 26 / 20,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.3,
-    color: textPrimary,
-  );
-
-  static TextStyle get titleCard => GoogleFonts.spaceGrotesk(
-    fontSize: 16,
-    height: 22 / 16,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.0,
-    color: textPrimary,
-  );
-
-  static TextStyle get bodyLg => GoogleFonts.plusJakartaSans(
-    fontSize: 15,
-    height: 22 / 15,
-    fontWeight: FontWeight.w500,
-    color: textPrimary,
-  );
-
-  static TextStyle get bodyMd => GoogleFonts.plusJakartaSans(
-    fontSize: 14,
-    height: 20 / 14,
-    fontWeight: FontWeight.w400,
-    color: textSecondary,
-  );
-
-  static TextStyle get bodySm => GoogleFonts.plusJakartaSans(
-    fontSize: 12,
-    height: 17 / 12,
-    fontWeight: FontWeight.w400,
-    color: textSecondary,
-  );
-
-  static TextStyle get buttonLabel => GoogleFonts.plusJakartaSans(
-    fontSize: 14,
-    height: 18 / 14,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.0,
-    color: textPrimary,
-  );
-
-  /// Clean sentence-case label style (replaces shouted uppercase tracked caps)
-  static TextStyle get labelCaps => GoogleFonts.jetBrainsMono(
-    fontSize: 12,
-    height: 16 / 12,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.1,
-    color: textSecondary,
-    fontFeatures: const [FontFeature.tabularFigures()],
-  );
-
-  /// Tabular monospace telemetry for moves, scores, timers, ratios & room codes
   static TextStyle mono({
-    double fontSize = 12,
-    FontWeight fontWeight = FontWeight.w500,
+    double fontSize = 11.5,
+    FontWeight fontWeight = FontWeight.w400,
     Color color = textSecondary,
-    double letterSpacing = 0.2,
+    double letterSpacing = 0.15,
   }) {
-    return GoogleFonts.jetBrainsMono(
+    return TextStyle(
+      fontFamily: 'MartianMono',
       fontSize: fontSize,
-      height: 1.3,
+      height: 1.35,
       fontWeight: fontWeight,
+      fontVariations: [
+        FontVariation(
+          'wght',
+          fontWeight == FontWeight.w500 || fontWeight == FontWeight.w600 ? 500 : 400,
+        ),
+      ],
       letterSpacing: letterSpacing,
       color: color,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
-  // ─── Surface Decoration Helpers ────────────────────────────────────────────
-  static BoxDecoration panelDecoration({
-    Color color = anodizedCard,
-    Color borderColor = borderHairline,
-    double borderRadius = radiusCard,
-    double borderWidth = 1.0,
-  }) {
-    return BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(borderRadius),
-      border: Border.all(color: borderColor, width: borderWidth),
-    );
-  }
-
-  static BoxDecoration keycapDecoration({
-    Color color = elevatedSlate,
-    Color borderColor = borderHairline,
-    double borderRadius = radiusSm,
-    double borderWidth = 1.0,
-  }) {
-    return BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(borderRadius),
-      border: Border.all(color: borderColor, width: borderWidth),
-    );
-  }
-
-  // ─── ThemeData (Material 3 Dark) ───────────────────────────────────────────
-  static ThemeData get theme {
-    final base = ThemeData(
+  static ThemeData buildTheme(GalleryColors c, Brightness brightness) {
+    return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: obsidianCanvas,
-      colorScheme: const ColorScheme.dark(
-        primary: textPrimary,
-        onPrimary: obsidianCanvas,
-        secondary: accent,
-        onSecondary: obsidianCanvas,
-        tertiary: info,
-        surface: graphitePanel,
-        onSurface: textPrimary,
-        onSurfaceVariant: textSecondary,
-        outline: borderStrong,
-        outlineVariant: borderHairline,
-        error: danger,
-        onError: textPrimary,
-        surfaceContainerLowest: obsidianCanvas,
-        surfaceContainerLow: graphitePanel,
-        surfaceContainer: anodizedCard,
-        surfaceContainerHigh: elevatedSlate,
-        surfaceContainerHighest: Color(0xFF2B313A),
+      brightness: brightness,
+      scaffoldBackgroundColor: c.background,
+      fontFamily: 'Manrope',
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: c.bone,
+        onPrimary: c.boneInk,
+        secondary: c.accent,
+        onSecondary: c.bone,
+        surface: c.surface,
+        onSurface: c.bone,
+        outline: c.border,
+        outlineVariant: c.border,
+        error: c.accent,
+        onError: c.bone,
       ),
-      splashFactory: InkSparkle.splashFactory,
-    );
-
-    return base.copyWith(
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).copyWith(
-        displayLarge: displayLg,
-        headlineMedium: headlineMd,
-        titleLarge: titleCard,
-        titleMedium: bodyLg,
-        bodyLarge: bodyLg,
-        bodyMedium: bodyMd,
-        bodySmall: bodySm,
-        labelLarge: buttonLabel,
-        labelMedium: labelCaps,
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: graphitePanel,
-        foregroundColor: textPrimary,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: headlineMd.copyWith(fontSize: 17),
-        iconTheme: const IconThemeData(color: textSecondary, size: 20),
-      ),
-      cardTheme: CardThemeData(
-        color: anodizedCard,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusCard),
-          side: const BorderSide(color: borderHairline, width: 1),
-        ),
-      ),
-      dividerTheme: const DividerThemeData(
-        color: borderHairline,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: accent,
-        linearTrackColor: elevatedSlate,
+        color: c.accent,
+        linearTrackColor: c.surfaceRaised,
         linearMinHeight: 4,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(4),
         stopIndicatorColor: Colors.transparent,
         trackGap: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: elevatedSlate,
-        hintStyle: bodyMd.copyWith(color: textMuted),
-        labelStyle: bodySm.copyWith(color: textSecondary),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: spaceLg,
-          vertical: spaceMd + 2,
-        ),
+        fillColor: c.surfaceRaised,
+        hintStyle: TextStyle(fontFamily: 'Manrope', fontSize: 14, color: c.mutedText),
+        labelStyle: TextStyle(fontFamily: 'Manrope', fontSize: 13, color: c.mutedText),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusControl),
-          borderSide: const BorderSide(color: borderHairline, width: 1),
+          borderSide: BorderSide(color: c.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusControl),
-          borderSide: const BorderSide(color: accent, width: 1.5),
+          borderSide: BorderSide(color: c.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusControl),
-          borderSide: const BorderSide(color: danger, width: 1.5),
+          borderSide: BorderSide(color: c.accent, width: 1.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: textSecondary,
-          textStyle: buttonLabel,
+          foregroundColor: c.bone,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusControl),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Manrope',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: graphitePanel,
+        backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusSheet),
-          side: const BorderSide(color: borderHairline, width: 1),
+          side: BorderSide(color: c.borderStrong, width: 1),
         ),
       ),
+      extensions: [c],
     );
   }
+
+  static ThemeData get theme => buildTheme(GalleryColors.obsidian, Brightness.dark);
+  static ThemeData get lightTheme => buildTheme(GalleryColors.boneLight, Brightness.light);
 }

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Geometric matte miniature board previews for all 13 games.
-/// Crafted in anodized slate surfaces, hairline rules, and crisp vector glyphs.
-/// Zero emojis, zero neon glows.
+/// Refined miniature board previews for all 13 games (Obsidian / Bone / Vermilion).
 class GameVisual extends StatelessWidget {
   final String gameId;
   final Color color;
@@ -13,133 +11,132 @@ class GameVisual extends StatelessWidget {
     super.key,
     required this.gameId,
     this.color = AppTheme.accent,
-    this.size = 56.0,
+    this.size = 64.0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     switch (gameId) {
       case 'tic_tac_toe':
-        return _buildTicTacToe();
+        return _buildTicTacToe(c);
       case 'sudoku':
-        return _buildSudoku();
+        return _buildSudoku(c);
       case '2048':
-        return _build2048();
+        return _build2048(c);
       case 'memory_match':
-        return _buildMemoryMatch();
+        return _buildMemoryMatch(c);
       case 'connect_four':
-        return _buildConnectFour();
+        return _buildConnectFour(c);
       case 'minesweeper':
-        return _buildMinesweeper();
+        return _buildMinesweeper(c);
       case 'word_search':
-        return _buildWordSearch();
+        return _buildWordSearch(c);
       case 'sliding_puzzle':
-        return _buildSlidingPuzzle();
+        return _buildSlidingPuzzle(c);
       case 'checkers':
-        return _buildCheckers();
+        return _buildCheckers(c);
       case 'mini_sudoku':
-        return _buildMiniSudoku();
+        return _buildMiniSudoku(c);
       case 'zip':
-        return _buildZip();
+        return _buildZip(c);
       case 'tango':
-        return _buildTango();
+        return _buildTango(c);
       case 'patchable':
-        return _buildPatchable();
+        return _buildPatchable(c);
       default:
-        return Icon(Icons.grid_view_rounded, color: AppTheme.textSecondary, size: size * 0.55);
+        return Icon(Icons.grid_view_rounded, color: c.bone, size: size * 0.5);
     }
   }
 
-  Widget _frame({required Widget child, double padding = 5}) {
+  Widget _plate(GalleryColors c, {required Widget child, double padding = 6}) {
     return Container(
       width: size,
       height: size,
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        color: AppTheme.elevatedSlate,
+        color: c.background,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.borderStrong, width: 1),
+        border: Border.all(color: c.borderStrong, width: 1),
       ),
       child: child,
     );
   }
 
-  Widget _buildTicTacToe() {
-    return _frame(
+  Widget _buildTicTacToe(GalleryColors c) {
+    return _plate(
+      c,
       padding: 6,
       child: Stack(
         children: [
           Column(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Container(height: 1.2, color: AppTheme.borderStrong),
-              Container(height: 1.2, color: AppTheme.borderStrong),
+              Container(height: 1, color: c.borderStrong),
+              Container(height: 1, color: c.borderStrong),
             ],
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Container(width: 1.2, color: AppTheme.borderStrong),
-              Container(width: 1.2, color: AppTheme.borderStrong),
+              Container(width: 1, color: c.borderStrong),
+              Container(width: 1, color: c.borderStrong),
             ],
           ),
           Align(
             alignment: Alignment.topLeft,
-            child: Icon(Icons.close_rounded, color: AppTheme.playerA, size: size * 0.28),
+            child: Icon(Icons.close_rounded, color: c.playerA, size: size * 0.25),
           ),
           Align(
             alignment: Alignment.center,
             child: Container(
-              width: size * 0.2,
-              height: size * 0.2,
+              width: size * 0.19,
+              height: size * 0.19,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.playerB, width: 2),
+                border: Border.all(color: c.accent, width: 2),
               ),
             ),
           ),
           Align(
             alignment: Alignment.bottomRight,
-            child: Icon(Icons.close_rounded, color: AppTheme.playerA, size: size * 0.28),
+            child: Icon(Icons.close_rounded, color: c.playerA, size: size * 0.25),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSudoku() {
-    return _frame(
-      padding: 4,
+  Widget _buildSudoku(GalleryColors c) {
+    return _plate(
+      c,
+      padding: 5,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [_numCell('5', true), _numCell('3', false)],
+            children: [
+              Text('5', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, fontWeight: FontWeight.w500, color: c.accent)),
+              Text('3', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, color: c.bone)),
+            ],
           ),
-          Container(height: 1, color: AppTheme.borderStrong),
+          Container(height: 1, color: c.border),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [_numCell('9', false), _numCell('7', true)],
+            children: [
+              Text('9', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, color: c.mutedText)),
+              Text('7', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, fontWeight: FontWeight.w500, color: c.bone)),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _numCell(String val, bool accent) {
-    return Text(
-      val,
-      style: AppTheme.mono(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: accent ? AppTheme.accent : AppTheme.textPrimary,
-      ),
-    );
-  }
-
-  Widget _build2048() {
-    return _frame(
+  Widget _build2048(GalleryColors c) {
+    return _plate(
+      c,
       padding: 5,
       child: GridView.count(
         crossAxisCount: 2,
@@ -147,30 +144,27 @@ class GameVisual extends StatelessWidget {
         crossAxisSpacing: 3,
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          _tile2048('2', AppTheme.anodizedCard, AppTheme.textSecondary),
-          _tile2048('4', AppTheme.anodizedCard, AppTheme.textPrimary),
-          _tile2048('8', AppTheme.accent.withValues(alpha: 0.22), AppTheme.accent),
-          _tile2048('16', AppTheme.accent, AppTheme.obsidianCanvas),
+          _tile(c, '2', c.surface, c.mutedText),
+          _tile(c, '4', c.surfaceRaised, c.bone),
+          _tile(c, '8', c.bone, c.boneInk),
+          _tile(c, '16', c.accent, const Color(0xFFEDEAE3)),
         ],
       ),
     );
   }
 
-  Widget _tile2048(String label, Color bg, Color fg) {
+  Widget _tile(GalleryColors c, String label, Color bg, Color fg) {
     return Container(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(4),
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
       alignment: Alignment.center,
       child: Text(
         label,
-        style: AppTheme.mono(fontSize: 9, fontWeight: FontWeight.w700, color: fg),
+        style: TextStyle(fontFamily: 'MartianMono', fontSize: 9, fontWeight: FontWeight.w500, color: fg),
       ),
     );
   }
 
-  Widget _buildMemoryMatch() {
+  Widget _buildMemoryMatch(GalleryColors c) {
     return SizedBox(
       width: size,
       height: size,
@@ -181,14 +175,14 @@ class GameVisual extends StatelessWidget {
             left: 5,
             top: 4,
             child: Transform.rotate(
-              angle: -0.1,
+              angle: -0.09,
               child: Container(
-                width: size * 0.52,
+                width: size * 0.54,
                 height: size * 0.72,
                 decoration: BoxDecoration(
-                  color: AppTheme.anodizedCard,
+                  color: c.surfaceRaised,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppTheme.borderStrong, width: 1),
+                  border: Border.all(color: c.borderStrong, width: 1),
                 ),
               ),
             ),
@@ -199,18 +193,13 @@ class GameVisual extends StatelessWidget {
             child: Transform.rotate(
               angle: 0.08,
               child: Container(
-                width: size * 0.52,
+                width: size * 0.54,
                 height: size * 0.72,
                 decoration: BoxDecoration(
-                  color: AppTheme.elevatedSlate,
+                  color: c.bone,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppTheme.accent.withValues(alpha: 0.65), width: 1.2),
                 ),
-                child: Icon(
-                  Icons.diamond_outlined,
-                  color: AppTheme.accent,
-                  size: size * 0.28,
-                ),
+                child: Icon(Icons.diamond_outlined, color: c.accent, size: size * 0.27),
               ),
             ),
           ),
@@ -219,8 +208,9 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _buildConnectFour() {
-    return _frame(
+  Widget _buildConnectFour(GalleryColors c) {
+    return _plate(
+      c,
       padding: 6,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -235,14 +225,10 @@ class GameVisual extends StatelessWidget {
                 height: size * 0.2,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isA
-                      ? AppTheme.playerA
-                      : isB
-                          ? AppTheme.playerB
-                          : AppTheme.obsidianCanvas,
+                  color: isA ? c.playerA : (isB ? c.accent : Colors.transparent),
                   border: Border.all(
-                    color: (isA || isB) ? Colors.transparent : AppTheme.borderHairline,
-                    width: 0.8,
+                    color: (isA || isB) ? Colors.transparent : c.borderStrong,
+                    width: 1,
                   ),
                 ),
               );
@@ -253,8 +239,9 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _buildMinesweeper() {
-    return _frame(
+  Widget _buildMinesweeper(GalleryColors c) {
+    return _plate(
+      c,
       padding: 5,
       child: GridView.count(
         crossAxisCount: 3,
@@ -262,51 +249,48 @@ class GameVisual extends StatelessWidget {
         crossAxisSpacing: 2,
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          _msCell('1', AppTheme.textSecondary),
-          _msCell('', AppTheme.textMuted, covered: true),
-          _msCell('2', AppTheme.accent),
-          _msCell('', AppTheme.textMuted, covered: false),
-          _msCell('', AppTheme.danger, flag: true),
-          _msCell('1', AppTheme.textSecondary),
-          _msCell('', AppTheme.textMuted, covered: true),
-          _msCell('1', AppTheme.textSecondary),
-          _msCell('', AppTheme.textMuted, covered: true),
+          _ms(c, '1', c.mutedText, false, false),
+          _ms(c, '', c.bone, true, false),
+          _ms(c, '2', c.bone, false, false),
+          _ms(c, '', c.bone, false, false),
+          _ms(c, '', c.accent, false, true),
+          _ms(c, '1', c.mutedText, false, false),
+          _ms(c, '', c.bone, true, false),
+          _ms(c, '1', c.mutedText, false, false),
+          _ms(c, '', c.bone, true, false),
         ],
       ),
     );
   }
 
-  Widget _msCell(String label, Color fg, {bool covered = false, bool flag = false}) {
+  Widget _ms(GalleryColors c, String t, Color fg, bool covered, bool flag) {
     return Container(
       decoration: BoxDecoration(
-        color: covered ? AppTheme.borderHairline : AppTheme.obsidianCanvas,
+        color: flag ? c.accent : (covered ? c.surfaceRaised : c.background),
         borderRadius: BorderRadius.circular(3),
       ),
       alignment: Alignment.center,
       child: flag
-          ? const Icon(Icons.flag_rounded, size: 9, color: AppTheme.danger)
-          : Text(
-              label,
-              style: AppTheme.mono(fontSize: 8, fontWeight: FontWeight.w700, color: fg),
-            ),
+          ? const Icon(Icons.flag_rounded, size: 9, color: Color(0xFFEDEAE3))
+          : Text(t, style: TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: fg)),
     );
   }
 
-  Widget _buildWordSearch() {
-    return _frame(
-      padding: 4,
+  Widget _buildWordSearch(GalleryColors c) {
+    return _plate(
+      c,
+      padding: 5,
       child: Stack(
         children: [
           Positioned(
-            left: 1,
+            left: 0,
             top: 2,
-            right: 1,
-            height: size * 0.28,
+            right: 0,
+            height: size * 0.27,
             child: Container(
               decoration: BoxDecoration(
-                color: AppTheme.accentSoft,
+                color: c.accent,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: AppTheme.accent.withValues(alpha: 0.5), width: 0.8),
               ),
             ),
           ),
@@ -316,19 +300,19 @@ class GameVisual extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: ['W', 'O', 'R', 'D']
-                    .map((c) => _letter(c, AppTheme.accent))
+                    .map((l) => Text(l, style: const TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: Color(0xFFEDEAE3))))
                     .toList(),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: ['A', 'M', 'P', 'K']
-                    .map((c) => _letter(c, AppTheme.textMuted))
+                    .map((l) => Text(l, style: TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: c.mutedText)))
                     .toList(),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: ['L', 'I', 'N', 'E']
-                    .map((c) => _letter(c, AppTheme.textSecondary))
+                    .map((l) => Text(l, style: TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: c.bone)))
                     .toList(),
               ),
             ],
@@ -338,15 +322,9 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _letter(String char, Color color) {
-    return Text(
-      char,
-      style: AppTheme.mono(fontSize: 8.5, fontWeight: FontWeight.w600, color: color),
-    );
-  }
-
-  Widget _buildSlidingPuzzle() {
-    return _frame(
+  Widget _buildSlidingPuzzle(GalleryColors c) {
+    return _plate(
+      c,
       padding: 5,
       child: GridView.count(
         crossAxisCount: 2,
@@ -354,14 +332,13 @@ class GameVisual extends StatelessWidget {
         crossAxisSpacing: 3,
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          _spTile('1', true),
-          _spTile('2', true),
-          _spTile('3', false),
+          _sp(c, '1', true),
+          _sp(c, '2', true),
+          _sp(c, '3', false),
           Container(
             decoration: BoxDecoration(
-              color: AppTheme.obsidianCanvas,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: AppTheme.borderHairline, width: 0.8),
+              border: Border.all(color: c.border, width: 1),
             ),
           ),
         ],
@@ -369,30 +346,23 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _spTile(String num, bool correct) {
+  Widget _sp(GalleryColors c, String n, bool ok) {
     return Container(
       decoration: BoxDecoration(
-        color: correct ? AppTheme.successSoft : AppTheme.anodizedCard,
-        border: Border.all(
-          color: correct ? AppTheme.success.withValues(alpha: 0.55) : AppTheme.borderStrong,
-          width: 0.9,
-        ),
+        color: ok ? c.bone : c.surfaceRaised,
         borderRadius: BorderRadius.circular(4),
       ),
       alignment: Alignment.center,
       child: Text(
-        num,
-        style: AppTheme.mono(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: correct ? AppTheme.success : AppTheme.textPrimary,
-        ),
+        n,
+        style: TextStyle(fontFamily: 'MartianMono', fontSize: 10, fontWeight: FontWeight.w500, color: ok ? c.boneInk : c.bone),
       ),
     );
   }
 
-  Widget _buildCheckers() {
-    return _frame(
+  Widget _buildCheckers(GalleryColors c) {
+    return _plate(
+      c,
       padding: 4,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(6),
@@ -407,13 +377,13 @@ class GameVisual extends StatelessWidget {
                   final isP2 = idx == 6;
                   return Expanded(
                     child: Container(
-                      color: isDark ? AppTheme.obsidianCanvas : AppTheme.elevatedSlate,
+                      color: isDark ? c.surfaceRaised : c.background,
                       padding: const EdgeInsets.all(2.5),
                       child: (isP1 || isP2)
                           ? Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isP1 ? AppTheme.playerA : AppTheme.playerB,
+                                color: isP1 ? c.accent : c.playerA,
                               ),
                             )
                           : null,
@@ -428,38 +398,29 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _buildMiniSudoku() {
+  Widget _buildMiniSudoku(GalleryColors c) {
     const sample = [1, 0, 3, 0, 0, 2, 0, 4, 3, 0, 1, 0, 0, 4, 0, 2];
-    return _frame(
+    return _plate(
+      c,
       padding: 4,
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-        ),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4),
         itemCount: 16,
         itemBuilder: (_, i) {
           final val = sample[i];
           return Container(
             decoration: BoxDecoration(
               border: Border(
-                right: i % 4 == 1
-                    ? const BorderSide(color: AppTheme.borderStrong, width: 1)
-                    : BorderSide.none,
-                bottom: i ~/ 4 == 1
-                    ? const BorderSide(color: AppTheme.borderStrong, width: 1)
-                    : BorderSide.none,
+                right: i % 4 == 1 ? BorderSide(color: c.borderStrong, width: 1) : BorderSide.none,
+                bottom: i ~/ 4 == 1 ? BorderSide(color: c.borderStrong, width: 1) : BorderSide.none,
               ),
             ),
             child: val != 0
                 ? Center(
                     child: Text(
                       '$val',
-                      style: AppTheme.mono(
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w600,
-                        color: i == 0 || i == 5 ? AppTheme.accent : AppTheme.textPrimary,
-                      ),
+                      style: TextStyle(fontFamily: 'MartianMono', fontSize: 7.5, color: i == 0 || i == 5 ? c.accent : c.bone),
                     ),
                   )
                 : null,
@@ -469,22 +430,19 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _buildZip() {
-    return _frame(
-      padding: 4,
-      child: const CustomPaint(painter: _ZipVisualPainter()),
-    );
+  Widget _buildZip(GalleryColors c) {
+    return _plate(c, padding: 4, child: CustomPaint(painter: _ZipVisualPainter(c)));
   }
 
-  /// Tango: crisp vector Sun and Moon glyphs — zero emojis.
-  Widget _buildTango() {
+  Widget _buildTango(GalleryColors c) {
     const layout = [
       true, false, false, true,
       false, true, true, false,
       true, false, false, true,
       false, true, true, false,
     ];
-    return _frame(
+    return _plate(
+      c,
       padding: 4,
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
@@ -498,14 +456,14 @@ class GameVisual extends StatelessWidget {
           final isSun = layout[i];
           return Container(
             decoration: BoxDecoration(
-              color: AppTheme.obsidianCanvas,
+              color: c.surface,
               borderRadius: BorderRadius.circular(2),
             ),
             alignment: Alignment.center,
             child: Icon(
               isSun ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
               size: 8.5,
-              color: isSun ? AppTheme.accent : AppTheme.textPrimary,
+              color: isSun ? c.accent : c.bone,
             ),
           );
         },
@@ -513,71 +471,62 @@ class GameVisual extends StatelessWidget {
     );
   }
 
-  Widget _buildPatchable() {
-    return _frame(
-      padding: 5,
-      child: const CustomPaint(painter: _PatchableVisualPainter()),
-    );
+  Widget _buildPatchable(GalleryColors c) {
+    return _plate(c, padding: 5, child: CustomPaint(painter: _PatchableVisualPainter(c)));
   }
 }
 
 class _ZipVisualPainter extends CustomPainter {
-  const _ZipVisualPainter();
+  final GalleryColors c;
+  const _ZipVisualPainter(this.c);
 
   @override
   void paint(Canvas canvas, Size s) {
-    final cellW = s.width / 3;
-    final cellH = s.height / 3;
-    final points = [
-      Offset(cellW * 0.5, cellH * 0.5),
-      Offset(cellW * 1.5, cellH * 0.5),
-      Offset(cellW * 1.5, cellH * 1.5),
-      Offset(cellW * 2.5, cellH * 1.5),
-      Offset(cellW * 2.5, cellH * 2.5),
+    final cw = s.width / 3;
+    final ch = s.height / 3;
+    final pts = [
+      Offset(cw * 0.5, ch * 0.5),
+      Offset(cw * 1.5, ch * 0.5),
+      Offset(cw * 1.5, ch * 1.5),
+      Offset(cw * 2.5, ch * 1.5),
+      Offset(cw * 2.5, ch * 2.5),
     ];
-
-    final pathPaint = Paint()
-      ..color = AppTheme.accent
+    final p = Paint()
+      ..color = c.accent
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-
-    for (int i = 0; i < points.length - 1; i++) {
-      canvas.drawLine(points[i], points[i + 1], pathPaint);
+    for (int i = 0; i < pts.length - 1; i++) {
+      canvas.drawLine(pts[i], pts[i + 1], p);
     }
-
-    final dotPaint = Paint()..color = AppTheme.textPrimary;
-    for (final p in [points[0], points[2], points[4]]) {
-      canvas.drawCircle(p, 5.2, dotPaint);
+    for (final pt in [pts[0], pts[2], pts[4]]) {
+      canvas.drawCircle(pt, 4.5, Paint()..color = pt == pts[0] ? c.accent : c.bone);
     }
-    canvas.drawCircle(points[0], 5.2, Paint()..color = AppTheme.accent);
   }
 
   @override
-  bool shouldRepaint(_ZipVisualPainter old) => false;
+  bool shouldRepaint(_ZipVisualPainter old) => old.c != c;
 }
 
 class _PatchableVisualPainter extends CustomPainter {
-  const _PatchableVisualPainter();
+  final GalleryColors c;
+  const _PatchableVisualPainter(this.c);
 
   @override
   void paint(Canvas canvas, Size s) {
     final cell = s.width / 4;
     final pieces = <(Color, List<List<int>>)>[
-      (AppTheme.piecePalette[0], [[0, 0], [1, 0], [2, 0], [2, 1]]),
-      (AppTheme.piecePalette[1], [[0, 1], [0, 2], [0, 3], [1, 2]]),
-      (AppTheme.piecePalette[2], [[1, 3], [2, 2], [2, 3], [3, 3]]),
-      (AppTheme.piecePalette[4], [[3, 0], [3, 1], [3, 2]]),
+      (c.accent, [[0, 0], [1, 0], [2, 0], [2, 1]]),
+      (c.bone, [[0, 1], [0, 2], [0, 3], [1, 2]]),
+      (c.success, [[1, 3], [2, 2], [2, 3], [3, 3]]),
+      (c.mutedText, [[3, 0], [3, 1], [3, 2]]),
     ];
-
-    for (final (c, coords) in pieces) {
-      final paint = Paint()..color = c.withValues(alpha: 0.85);
+    for (final (col, coords) in pieces) {
+      final paint = Paint()..color = col;
       for (final coord in coords) {
-        final r = coord[0];
-        final cc = coord[1];
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(cc * cell + 1, r * cell + 1, cell - 2, cell - 2),
+            Rect.fromLTWH(coord[1] * cell + 0.8, coord[0] * cell + 0.8, cell - 1.6, cell - 1.6),
             const Radius.circular(2.5),
           ),
           paint,
@@ -587,5 +536,5 @@ class _PatchableVisualPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PatchableVisualPainter old) => false;
+  bool shouldRepaint(_PatchableVisualPainter old) => old.c != c;
 }

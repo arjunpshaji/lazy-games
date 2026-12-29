@@ -46,28 +46,21 @@ import 'games/patchable.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Core services
   await AudioService.instance.init();
-
-  // Supabase (anonymous auth + session restore)
   await SupabaseService.initialize();
 
-  // AdMob (mobile only; no-op on web)
   if (!kIsWeb) {
     await AdMobService.instance.initialize();
   }
 
-  // Prime the kill-switch cache on startup
   AppConfigService.instance.fetchAndCacheConfig();
 
   runApp(
     MultiProvider(
       providers: [
-        // LAN multiplayer
+        ChangeNotifierProvider(create: (_) => ThemeController()),
         ChangeNotifierProvider(create: (_) => NetworkManager()),
-        // Online multiplayer (Supabase)
         ChangeNotifierProvider(create: (_) => SupabaseRoomManager()),
-        // Game providers
         ChangeNotifierProvider(create: (_) => TicTacToeProvider()),
         ChangeNotifierProvider(create: (_) => SudokuProvider()),
         ChangeNotifierProvider(create: (_) => Game2048Provider()),
@@ -95,10 +88,21 @@ class LazyGamesApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    ThemeMode themeMode = ThemeMode.dark;
+    try {
+      themeMode = context.watch<ThemeController>().mode;
+    } catch (_) {
+      // Fallback for isolated widget tests pumping LazyGamesApp directly.
+    }
+
     return MaterialApp(
       title: 'Lazy Games',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.theme,
+      themeMode: themeMode,
+      themeAnimationDuration: const Duration(milliseconds: 380),
+      themeAnimationCurve: AppTheme.calmCurve,
       initialRoute: '/',
       navigatorObservers: [routeObserver],
       routes: {
