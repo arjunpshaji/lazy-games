@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lazy_games/providers/game_2048_provider.dart';
@@ -6,8 +7,6 @@ import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
 import 'package:provider/provider.dart';
-
-import 'package:lazy_games/widgets/animated_neon_container.dart';
 
 class Game2048Screen extends StatefulWidget {
   const Game2048Screen({super.key});
@@ -29,18 +28,14 @@ class _Game2048ScreenState extends State<Game2048Screen> {
       _netManager = Provider.of<NetworkManager>(context, listen: false);
       _provider = Provider.of<Game2048Provider>(context, listen: false);
       _netInitialized = true;
-
       _provider.setupGame();
 
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-      final isNetwork = args?['network'] ?? false;
-
-      if (isNetwork) {
+      if (args?['network'] == true) {
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == '2048_score') {
-            final oppScore = packet['data']['score'] as int;
-            _provider.updateOpponentScore(oppScore);
+            _provider.updateOpponentScore(packet['data']['score'] as int);
           } else if (packet['type'] == '2048_reset') {
             _provider.setupGame();
           }
@@ -66,134 +61,144 @@ class _Game2048ScreenState extends State<Game2048Screen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<Game2048Provider>(context);
     final netManager = Provider.of<NetworkManager>(context);
 
-    // Keyboard handling helper
+    final maxTile = provider.board.isEmpty
+        ? 0
+        : provider.board.reduce((a, b) => a > b ? a : b);
+    final logProgress =
+        maxTile <= 2 ? 0.0 : ((math.log(maxTile) / math.ln2) / 11.0).clamp(0.0, 1.0);
+
     return Focus(
       autofocus: true,
-      onKeyEvent: (FocusNode node, KeyEvent event) {
+      onKeyEvent: (_, KeyEvent event) {
         if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.arrowLeft)
-            _onSwipe('left');
-          if (event.logicalKey == LogicalKeyboardKey.arrowRight)
-            _onSwipe('right');
+          if (event.logicalKey == LogicalKeyboardKey.arrowLeft) _onSwipe('left');
+          if (event.logicalKey == LogicalKeyboardKey.arrowRight) _onSwipe('right');
           if (event.logicalKey == LogicalKeyboardKey.arrowUp) _onSwipe('up');
-          if (event.logicalKey == LogicalKeyboardKey.arrowDown)
-            _onSwipe('down');
+          if (event.logicalKey == LogicalKeyboardKey.arrowDown) _onSwipe('down');
         }
         return KeyEventResult.handled;
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onVerticalDragEnd: (details) {
-          if (details.primaryVelocity == null) return;
-          if (details.primaryVelocity! < -300) _onSwipe('up');
-          if (details.primaryVelocity! > 300) _onSwipe('down');
+        onVerticalDragEnd: (d) {
+          if (d.primaryVelocity == null) return;
+          if (d.primaryVelocity! < -300) _onSwipe('up');
+          if (d.primaryVelocity! > 300) _onSwipe('down');
         },
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity == null) return;
-          if (details.primaryVelocity! < -300) _onSwipe('left');
-          if (details.primaryVelocity! > 300) _onSwipe('right');
+        onHorizontalDragEnd: (d) {
+          if (d.primaryVelocity == null) return;
+          if (d.primaryVelocity! < -300) _onSwipe('left');
+          if (d.primaryVelocity! > 300) _onSwipe('right');
         },
         child: GameShell(
           title: '2048',
           rules:
-              'Swipe up, down, left, or right (or use Keyboard Arrow Keys) to slide tiles. Matching tiles merge and double. Reach 2048 to win!',
-          statusWidget: _buildScoreHeader(provider, netManager.isConnected),
+              'Swipe or press arrow keys to slide tiles. Matching numbers merge and double. Reach 2048 to clear the run.',
+          statusWidget: Row(
+            children: [
+              Expanded(child: _scoreCell(c, 'Score', provider.score, c.bone)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: netManager.isConnected
+                    ? _scoreCell(c, 'Opponent', provider.opponentScore, c.accent)
+                    : _scoreCell(c, 'Target', 2048, c.mutedText),
+              ),
+            ],
+          ),
+          progressValue: logProgress,
+          progressLabel: 'Progress to 2048',
+          progressTrailing: 'Max $maxTile / 2048',
           isWinner: provider.isWon,
-          winSubtitle: 'YOU REACHED 2048!',
+          winSubtitle: 'Tile 2048 reached.',
           onReset: () {
             provider.setupGame();
-            if (netManager.isConnected) {
-              netManager.sendMessage('2048_reset', {});
-            }
+            if (netManager.isConnected) netManager.sendMessage('2048_reset', {});
           },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (provider.isGameOver)
-                AnimatedNeonContainer(
-                  color: AppTheme.neonPink,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 16,
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: c.playerB,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
-                  child: const Text(
-                    'GAME OVER!',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      color: Colors.white,
+                  child: Text(
+                    'No moves left · Reset to retry',
+                    textAlign: TextAlign.center,
+                    style: bodyStyle(
+                      context,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFFFFFFF),
                     ),
                   ),
                 ),
-              if (provider.isWon)
-                AnimatedNeonContainer(
-                  color: AppTheme.neonGreen,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 16,
-                  ),
-                  child: const Text(
-                    'YOU REACHED 2048!',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-
-              // 4x4 Grid Layout
               AspectRatio(
                 aspectRatio: 1,
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.04),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white10),
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                    border: Border.all(color: c.borderStrong, width: 1.2),
                   ),
-                  child: GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                        ),
-                    itemCount: 16,
-                    itemBuilder: (context, index) {
-                      final val = provider.board[index];
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        curve: Curves.easeInOut,
-                        decoration: _getTileDecoration(val),
-                        alignment: Alignment.center,
-                        child: Text(
-                          val == 0 ? '' : '$val',
-                          style: TextStyle(
-                            fontSize: val >= 1024
-                                ? 14
-                                : val >= 128
-                                ? 18
-                                : 22,
-                            fontWeight: FontWeight.w900,
-                            color: _getTileTextColor(val),
-                          ),
+                  child: Column(
+                    children: List.generate(4, (row) {
+                      return Expanded(
+                        child: Row(
+                          children: List.generate(4, (col) {
+                            final val = provider.board[row * 4 + col];
+                            final (bg, fg) = _tileColors(c, val);
+                            return Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: AnimatedContainer(
+                                  duration: AppTheme.motionFast,
+                                  decoration: BoxDecoration(
+                                    color: bg,
+                                    borderRadius: BorderRadius.circular(
+                                        AppTheme.radiusChip),
+                                    border: Border.all(
+                                      color: val == 0 ? c.border : bg,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    val == 0 ? '' : '$val',
+                                    style: displayStyle(
+                                      context,
+                                      fontSize: val >= 1024
+                                          ? 28
+                                          : val >= 128
+                                              ? 32
+                                              : 38,
+                                      color: fg,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
                       );
-                    },
+                    }),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Swipe on board or use Arrow Keys to play',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+              const SizedBox(height: 10),
+              Text(
+                'Swipe or use arrow keys',
+                style: bodyStyle(context, fontSize: 12, color: c.mutedText),
               ),
             ],
           ),
@@ -202,49 +207,33 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     );
   }
 
-  Widget _buildScoreHeader(Game2048Provider provider, bool isNetwork) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        // Your Score
-        _buildScoreBox("YOUR SCORE", provider.score, AppTheme.neonCyan),
-
-        // Network Opponent Score or Legend
-        if (isNetwork)
-          _buildScoreBox(
-            "OPPONENT SCORE",
-            provider.opponentScore,
-            AppTheme.neonPink,
-          )
-        else
-          _buildScoreBox("BEST RATING", 2048, AppTheme.neonGreen),
-      ],
-    );
-  }
-
-  Widget _buildScoreBox(String label, int val, Color color) {
-    return AnimatedNeonContainer(
-      color: color,
-      borderRadius: 12,
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      child: Column(
+  Widget _scoreCell(GalleryColors c, String label, int val, Color numColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: c.border, width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: color.withOpacity(0.8),
-              fontSize: 9,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1,
+            style: bodyStyle(
+              context,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: c.mutedText,
             ),
           ),
-          const SizedBox(height: 4),
           Text(
             '$val',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+            style: monoStyle(
+              context,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: numColor,
             ),
           ),
         ],
@@ -252,83 +241,17 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     );
   }
 
-  BoxDecoration _getTileDecoration(int val) {
-    if (val == 0) {
-      return BoxDecoration(
-        color: Colors.black26,
-        borderRadius: BorderRadius.circular(12),
-      );
-    }
-
-    // Custom gradient glow depending on values
-    Color tileGlowColor = Colors.white;
-    switch (val) {
-      case 2:
-        tileGlowColor = AppTheme.neonCyan.withOpacity(0.3);
-        break;
-      case 4:
-        tileGlowColor = AppTheme.neonCyan.withOpacity(0.6);
-        break;
-      case 8:
-        tileGlowColor = AppTheme.neonOrange.withOpacity(0.4);
-        break;
-      case 16:
-        tileGlowColor = AppTheme.neonOrange.withOpacity(0.8);
-        break;
-      case 32:
-        tileGlowColor = AppTheme.neonPink.withOpacity(0.5);
-        break;
-      case 64:
-        tileGlowColor = AppTheme.neonPink.withOpacity(0.9);
-        break;
-      case 128:
-        tileGlowColor = AppTheme.neonViolet.withOpacity(0.4);
-        break;
-      case 256:
-        tileGlowColor = AppTheme.neonViolet.withOpacity(0.8);
-        break;
-      case 512:
-        tileGlowColor = AppTheme.neonGreen.withOpacity(0.5);
-        break;
-      case 1024:
-        tileGlowColor = AppTheme.neonGreen.withOpacity(0.8);
-        break;
-      case 2048:
-        tileGlowColor = Colors.amber;
-        break;
-      default:
-        tileGlowColor = Colors.amberAccent;
-    }
-
-    return BoxDecoration(
-      color: tileGlowColor.withOpacity(0.15),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: tileGlowColor, width: 2),
-      boxShadow: [
-        BoxShadow(color: tileGlowColor.withOpacity(0.2), blurRadius: 8),
-      ],
-    );
-  }
-
-  Color _getTileTextColor(int val) {
-    switch (val) {
-      case 2:
-      case 4:
-        return AppTheme.neonCyan;
-      case 8:
-      case 16:
-        return AppTheme.neonOrange;
-      case 32:
-      case 64:
-        return AppTheme.neonPink;
-      case 128:
-      case 256:
-        return AppTheme.neonViolet;
-      case 512:
-      case 1024:
-        return AppTheme.neonGreen;
-      default:
-        return Colors.amber;
-    }
+  (Color, Color) _tileColors(GalleryColors c, int val) {
+    if (val == 0) return (c.background, Colors.transparent);
+    if (val == 2) return (c.surfaceRaised, c.mutedText);
+    if (val == 4) return (c.surfaceRaised, c.bone);
+    if (val == 8) return (c.bone.withValues(alpha: 0.78), c.boneInk);
+    if (val == 16) return (c.bone, c.boneInk);
+    if (val == 32) return (c.playerB.withValues(alpha: 0.72), const Color(0xFFFFFFFF));
+    if (val == 64) return (c.playerB, const Color(0xFFFFFFFF));
+    if (val == 128) return (c.info, const Color(0xFFFFFFFF));
+    if (val == 256) return (c.accent, const Color(0xFF0E1612));
+    if (val == 512) return (c.warning, const Color(0xFF0E1612));
+    return (c.accent, const Color(0xFF0E1612));
   }
 }

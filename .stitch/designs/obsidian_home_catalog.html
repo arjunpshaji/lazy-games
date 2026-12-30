@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LAZY GAMES // EDITORIAL CATALOG</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Martian+Mono:wght@400;500&amp;family=Sofia+Sans+Extra+Condensed:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#474742",
+            "primary-fixed-dim": "#ffb4a6",
+            "surface-container-high": "#2a2a2a",
+            "primary-container": "#d9381e",
+            "tertiary-fixed-dim": "#a0caff",
+            "surface-container-lowest": "#0e0e0e",
+            "surface": "#131313",
+            "outline": "#ab8982",
+            "on-primary": "#660900",
+            "outline-variant": "#5b403b",
+            "on-secondary-container": "#b7b5af",
+            "tertiary": "#a0caff",
+            "on-tertiary-container": "#fefdff",
+            "on-primary-fixed-variant": "#8f1100",
+            "surface-container-low": "#1c1b1b",
+            "tertiary-fixed": "#d2e4ff",
+            "error-container": "#93000a",
+            "background": "#131313",
+            "on-tertiary-fixed": "#001c37",
+            "on-secondary-fixed": "#1c1c18",
+            "inverse-primary": "#b82007",
+            "primary-fixed": "#ffdad3",
+            "on-surface-variant": "#e4beb6",
+            "surface-tint": "#ffb4a6",
+            "on-primary-container": "#fffcff",
+            "on-error-container": "#ffdad6",
+            "surface-dim": "#131313",
+            "on-secondary": "#31312c",
+            "inverse-surface": "#e5e2e1",
+            "on-primary-fixed": "#3f0300",
+            "surface-container-highest": "#353534",
+            "error": "#ffb4ab",
+            "secondary": "#c9c6c0",
+            "tertiary-container": "#0078cb",
+            "on-error": "#690005",
+            "primary": "#ffb4a6",
+            "surface-bright": "#3a3939",
+            "inverse-on-surface": "#313030",
+            "on-tertiary-fixed-variant": "#00497e",
+            "on-background": "#e5e2e1",
+            "secondary-fixed": "#e5e2db",
+            "surface-container": "#201f1f",
+            "on-surface": "#e5e2e1",
+            "surface-variant": "#353534",
+            "on-tertiary": "#003259",
+            "secondary-container": "#474742",
+            "secondary-fixed-dim": "#c9c6c0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "gutter": "0rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "headline-sm": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "headline-lg": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Martian Mono"
+            ],
+            "title-lg": [
+              "Inter"
+            ],
+            "display-xl": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "display-xl-mobile": [
+              "Sofia Sans Extra Condensed"
+            ],
+            "label-lg": [
+              "Martian Mono"
+            ],
+            "label-md": [
+              "Martian Mono"
+            ]
+          },
+          "fontSize": {
+            "headline-lg-mobile": [
+              "40px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "28px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "64px",
+              {
+                "lineHeight": "60px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "40px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "10px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.1em",
+                "fontWeight": "400"
+              }
+            ],
+            "title-lg": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-xl": [
+              "96px",
+              {
+                "lineHeight": "88px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "display-xl-mobile": [
+              "56px",
+              {
+                "lineHeight": "52px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-lg": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.06em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-md": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.08em",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marquee 24s linear infinite;
+    }
+    .diagonal-cut-vermilion {
+      clip-path: polygon(0 100%, 100% 0, 100% 100%);
+    }
+    .diagonal-cut-dark {
+      clip-path: polygon(0 100%, 100% 6px, 100% 100%);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-lowest text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen flex flex-col">
+<!-- 1. Sticky Architectural Navbar (64px) -->
+<header class="sticky top-0 z-50 w-full bg-surface dark:bg-surface border-b border-outline-variant dark:border-outline-variant rounded-none">
+<div class="flex justify-between items-center w-full px-4 h-16 divide-x divide-outline-variant dark:divide-outline-variant">
+<div class="flex items-center gap-3 pr-4 h-full">
+<span class="material-symbols-outlined text-on-surface text-xl" data-icon="grid_view">grid_view</span>
+<span class="text-headline-sm font-headline-sm uppercase tracking-tight text-on-surface dark:text-on-surface">LAZY GAMES</span>
+</div>
+<div class="flex items-center justify-center px-4 h-full">
+<span class="font-label-md text-label-md text-on-surface-variant">[ 13 ]</span>
+</div>
+<button aria-label="Toggle polarity" class="flex items-center justify-center pl-4 h-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface active:scale-95 transition-all duration-150" id="polarity-toggle">
+<span class="material-symbols-outlined text-xl" data-icon="contrast">contrast</span>
+</button>
+</div>
+<div class="h-0.5 bg-primary-container w-0 transition-none" id="scroll-progress"></div>
+</header>
+<main class="flex-1 w-full">
+<!-- 2. Monumental Hero Masthead -->
+<section class="w-full px-4 pt-6 pb-8 border-b border-surface-container-high bg-surface-container-lowest">
+<h1 class="font-display-xl-mobile text-display-xl-mobile uppercase text-on-surface tracking-tight leading-none mb-3">
+        LAZY GAMES
+      </h1>
+<div class="flex items-center justify-between border-t border-b border-surface-container-high py-2 mb-4">
+<span class="font-label-sm text-label-sm text-primary-container">[ 00 · MIND GAMES SUITE ]</span>
+<span class="font-label-sm text-label-sm text-on-secondary-container">CAT. 2025</span>
+</div>
+<p class="font-body-md text-body-md text-secondary mb-6">
+        Thirteen precision mind &amp; board games engineered for solo, local, and online play.
+      </p>
+<!-- Isometric 4-Layer Wireframe Diagram Card -->
+<div class="border border-surface-container-high bg-surface-container-low p-4 rounded-none">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ ARCHITECTURE · 04 LAYERS ]</span>
+<span class="w-2 h-2 bg-primary-container inline-block"></span>
+</div>
+<div class="relative py-2 flex flex-col gap-2">
+<div class="border border-surface-container-high bg-surface-container-lowest px-3 py-2 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">01 // INPUT</span>
+<span class="w-1.5 h-1.5 bg-surface-container-highest"></span>
+</div>
+<div class="border border-surface-container-high bg-surface-container-lowest px-3 py-2 flex items-center justify-between ml-2">
+<span class="font-label-sm text-label-sm text-on-surface">02 // RULES</span>
+<span class="w-1.5 h-1.5 bg-primary-container"></span>
+</div>
+<div class="border border-surface-container-high bg-surface-container-lowest px-3 py-2 flex items-center justify-between ml-4">
+<span class="font-label-sm text-label-sm text-on-surface">03 // BOARD</span>
+<span class="w-1.5 h-1.5 bg-surface-container-highest"></span>
+</div>
+<div class="border border-surface-container-high bg-surface-container-lowest px-3 py-2 flex items-center justify-between ml-6">
+<span class="font-label-sm text-label-sm text-on-surface">04 // UI</span>
+<span class="w-1.5 h-1.5 bg-surface-container-highest"></span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Continuous Display Marquee Strip -->
+<section class="w-full border-b border-surface-container-high bg-surface-container-lowest overflow-hidden py-2.5">
+<div class="animate-marquee flex items-center whitespace-nowrap">
+<span class="font-headline-sm text-headline-sm uppercase text-on-surface tracking-tight px-4">
+          TIC TAC TOE · SUDOKU · 2048 · MEMORY MATCH · CONNECT FOUR · MINESWEEPER ·
+        </span>
+<span class="font-headline-sm text-headline-sm uppercase text-on-surface tracking-tight px-4">
+          TIC TAC TOE · SUDOKU · 2048 · MEMORY MATCH · CONNECT FOUR · MINESWEEPER ·
+        </span>
+</div>
+</section>
+<!-- 4. Sharp Filter Tabs -->
+<section class="w-full border-b border-surface-container-high bg-surface-container-lowest overflow-x-auto no-scrollbar">
+<div class="flex w-max min-w-full divide-x divide-surface-container-high" id="filter-tabs">
+<button class="filter-tab flex-1 px-4 py-3 font-label-sm text-label-sm bg-inverse-surface text-inverse-on-surface rounded-none whitespace-nowrap transition-colors" data-filter="ALL">
+          [ ALL ]
+        </button>
+<button class="filter-tab flex-1 px-4 py-3 font-label-sm text-label-sm bg-surface-container-lowest text-on-secondary-container hover:bg-surface-container-high hover:text-on-surface rounded-none whitespace-nowrap transition-colors" data-filter="PUZZLE">
+          [ PUZZLE ]
+        </button>
+<button class="filter-tab flex-1 px-4 py-3 font-label-sm text-label-sm bg-surface-container-lowest text-on-secondary-container hover:bg-surface-container-high hover:text-on-surface rounded-none whitespace-nowrap transition-colors" data-filter="LOGIC">
+          [ LOGIC ]
+        </button>
+<button class="filter-tab flex-1 px-4 py-3 font-label-sm text-label-sm bg-surface-container-lowest text-on-secondary-container hover:bg-surface-container-high hover:text-on-surface rounded-none whitespace-nowrap transition-colors" data-filter="CLASSIC">
+          [ CLASSIC ]
+        </button>
+<button class="filter-tab flex-1 px-4 py-3 font-label-sm text-label-sm bg-surface-container-lowest text-on-secondary-container hover:bg-surface-container-high hover:text-on-surface rounded-none whitespace-nowrap transition-colors" data-filter="STRATEGY">
+          [ STRATEGY ]
+        </button>
+</div>
+</section>
+<!-- 5. Contact-Sheet Game Grid (2 columns, zero gap, shared 1px hairline borders) -->
+<section class="w-full grid grid-cols-2 bg-surface-container-lowest border-b border-surface-container-high" id="game-grid">
+<!-- 01: TIC TAC TOE -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="CLASSIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 01 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-3 grid-rows-3">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">X</div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">O</div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">X</div>
+<div class="border-b border-surface-container-high"></div>
+<div class="border-r border-surface-container-high"></div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">O</div>
+<div class="flex items-center justify-center font-label-sm text-label-sm text-on-surface">X</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">TIC TAC TOE</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">3x3 spatial alignment duel.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 02: SUDOKU -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="LOGIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 02 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-3 grid-rows-3">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">9</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">4</div>
+<div class="border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">5</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">1</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">2</div>
+<div class="border-r border-surface-container-high"></div>
+<div class="flex items-center justify-center font-label-sm text-label-sm text-on-surface">8</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">SUDOKU</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">9x9 deductive number matrix.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 03: 2048 -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="PUZZLE">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 03 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-2 grid-rows-2">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">16</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">32</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">64</div>
+<div class="bg-primary-container flex items-center justify-center font-label-sm text-label-sm text-on-primary-container">2048</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">2048</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Exponential tile synthesis.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 04: MEMORY MATCH -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="PUZZLE">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 04 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-2 grid-rows-2 gap-1 p-1.5">
+<div class="border border-surface-container-high bg-surface-container-high"></div>
+<div class="border border-primary-container bg-surface-container-lowest flex items-center justify-center font-label-sm text-label-sm text-primary-container">▲</div>
+<div class="border border-primary-container bg-surface-container-lowest flex items-center justify-center font-label-sm text-label-sm text-primary-container">▲</div>
+<div class="border border-surface-container-high bg-surface-container-high"></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">MEMORY MATCH</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Paired recall grid.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 05: CONNECT FOUR -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="STRATEGY">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 05 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-4 grid-rows-4">
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-primary-container"></span></div>
+<div class="border-r border-b border-surface-container-high"></div>
+<div class="border-b border-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-on-surface"></span></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-primary-container"></span></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-on-surface"></span></div>
+<div class="border-b border-surface-container-high"></div>
+<div class="border-r border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-on-surface"></span></div>
+<div class="border-r border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-primary-container"></span></div>
+<div class="border-r border-surface-container-high flex items-center justify-center"><span class="w-2.5 h-2.5 bg-on-surface"></span></div>
+<div class="flex items-center justify-center"><span class="w-2.5 h-2.5 bg-primary-container"></span></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">CONNECT FOUR</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Vertical gravity drop tactics.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 06: MINESWEEPER -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="LOGIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 06 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-3 grid-rows-3">
+<div class="border-r border-b border-surface-container-high bg-surface-container-high"></div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">1</div>
+<div class="border-b border-surface-container-high bg-primary-container flex items-center justify-center font-label-sm text-label-sm text-on-primary-container">*</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">2</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">1</div>
+<div class="border-b border-surface-container-high bg-surface-container-high"></div>
+<div class="border-r border-surface-container-high bg-surface-container-high"></div>
+<div class="border-r border-surface-container-high"></div>
+<div class="bg-surface-container-high"></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">MINESWEEPER</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Hazard-field deduction.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 07: WORD SEARCH -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="PUZZLE">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 07 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-3 grid-rows-3">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">L</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">A</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">Z</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">K</div>
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">M</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">R</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">Q</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">T</div>
+<div class="flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">P</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">WORD SEARCH</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Lexical matrix scanning.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 08: SLIDING PUZZLE -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="PUZZLE">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 08 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-3 grid-rows-3 gap-0.5 p-0.5">
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">1</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">2</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">3</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">4</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">5</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">6</div>
+<div class="border border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">7</div>
+<div class="border border-primary-container flex items-center justify-center font-label-sm text-label-sm text-primary-container">8</div>
+<div class="bg-surface-container-lowest"></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">SLIDING PUZZLE</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Sequential 15-tile permutation.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 09: CHECKERS -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="CLASSIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 09 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-4 grid-rows-4">
+<div class="bg-surface-container-high flex items-center justify-center"><span class="w-2 h-2 bg-on-surface"></span></div>
+<div></div>
+<div class="bg-surface-container-high flex items-center justify-center"><span class="w-2 h-2 bg-on-surface"></span></div>
+<div></div>
+<div></div>
+<div class="bg-surface-container-high"></div>
+<div></div>
+<div class="bg-surface-container-high"></div>
+<div class="bg-surface-container-high"></div>
+<div></div>
+<div class="bg-surface-container-high"></div>
+<div></div>
+<div></div>
+<div class="bg-surface-container-high flex items-center justify-center"><span class="w-2 h-2 bg-primary-container"></span></div>
+<div></div>
+<div class="bg-surface-container-high flex items-center justify-center"><span class="w-2 h-2 bg-primary-container"></span></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">CHECKERS</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Diagonal capture warfare.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 10: MINI ZUDOKU -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="LOGIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 10 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-2 grid-rows-2">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">1</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">4</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-secondary-container">3</div>
+<div class="flex items-center justify-center font-label-sm text-label-sm text-on-surface">2</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">MINI ZUDOKU</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Compact 4x4 logic sprint.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 11: ZIP -->
+<article class="game-card flex flex-col justify-between border-r border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="LOGIC">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 11 ]</span>
+<span class="w-2 h-2 bg-surface-container-highest"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 p-3 flex items-center justify-center">
+<div class="w-full h-full border border-surface-container-high relative flex items-center justify-between px-2">
+<span class="w-3 h-3 bg-primary-container"></span>
+<div class="h-0.5 flex-1 bg-on-surface"></div>
+<span class="w-3 h-3 border border-on-surface"></span>
+</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">ZIP</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Continuous path threading.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 12: TANGO -->
+<article class="game-card flex flex-col justify-between border-b border-surface-container-high bg-surface-container-lowest p-3 hover:bg-surface-container-low transition-colors" data-category="STRATEGY">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 12 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="w-full aspect-square border border-surface-container-high mb-3 grid grid-cols-2 grid-rows-2">
+<div class="border-r border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-on-surface">●</div>
+<div class="border-b border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">○</div>
+<div class="border-r border-surface-container-high flex items-center justify-center font-label-sm text-label-sm text-primary-container">○</div>
+<div class="flex items-center justify-center font-label-sm text-label-sm text-on-surface">●</div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">TANGO</h2>
+<p class="font-body-md text-body-md text-on-secondary-container truncate mb-3">Binary balance deduction.</p>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</div>
+</article>
+<!-- 13: PATCHABLE -->
+<article class="game-card col-span-2 flex flex-col justify-between bg-surface-container-lowest p-4 hover:bg-surface-container-low transition-colors" data-category="STRATEGY">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ 13 ]</span>
+<span class="w-2 h-2 bg-primary-container"></span>
+</div>
+<div class="flex items-center gap-4 mb-3">
+<div class="w-20 h-20 shrink-0 border border-surface-container-high grid grid-cols-3 grid-rows-3">
+<div class="bg-primary-container"></div>
+<div class="bg-primary-container"></div>
+<div class="border-l border-b border-surface-container-high"></div>
+<div class="border-t border-r border-surface-container-high"></div>
+<div class="bg-on-surface"></div>
+<div class="bg-on-surface"></div>
+<div class="border-t border-r border-surface-container-high"></div>
+<div class="border-t border-r border-surface-container-high"></div>
+<div class="bg-on-surface"></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm uppercase text-on-surface leading-none mb-1">PATCHABLE</h2>
+<p class="font-body-md text-body-md text-on-secondary-container">Polyomino territory assembly.</p>
+</div>
+</div>
+<div class="pt-2 border-t border-surface-container-high flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-secondary-container">[ FEATURED · STRATEGY ]</span>
+<span class="font-label-sm text-label-sm text-on-surface">PLAY ↗</span>
+</div>
+</article>
+</section>
+<!-- 6. Warm Bone Polarity-Flip Section -->
+<section class="w-full bg-inverse-surface text-inverse-on-surface px-4 py-8">
+<div class="flex items-center justify-between border-b border-inverse-on-surface pb-3 mb-2">
+<span class="font-label-sm text-label-sm text-primary-container">[ 02 · MULTIPLAYER &amp; INDEX ]</span>
+<span class="font-label-sm text-label-sm text-inverse-on-surface">04 MODES</span>
+</div>
+<div class="divide-y divide-inverse-on-surface">
+<!-- Row 1 -->
+<a class="flex items-center justify-between py-4 group" href="#">
+<div>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant block mb-0.5">01 // SAME DEVICE</span>
+<h3 class="font-headline-sm text-headline-sm uppercase text-inverse-on-surface leading-none">LOCAL PASS &amp; PLAY</h3>
+</div>
+<span class="w-11 h-11 rounded-full border border-inverse-on-surface flex items-center justify-center font-label-lg text-label-lg text-inverse-on-surface group-hover:bg-inverse-on-surface group-hover:text-inverse-surface transition-colors">
+            ↗
+          </span>
+</a>
+<!-- Row 2 -->
+<a class="flex items-center justify-between py-4 group" href="#">
+<div>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant block mb-0.5">02 // PROXIMITY</span>
+<h3 class="font-headline-sm text-headline-sm uppercase text-inverse-on-surface leading-none">WI-FI LAN LOBBY</h3>
+</div>
+<span class="w-11 h-11 rounded-full border border-inverse-on-surface flex items-center justify-center font-label-lg text-label-lg text-inverse-on-surface group-hover:bg-inverse-on-surface group-hover:text-inverse-surface transition-colors">
+            ↗
+          </span>
+</a>
+<!-- Row 3 -->
+<a class="flex items-center justify-between py-4 group" href="#">
+<div>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant block mb-0.5">03 // GLOBAL</span>
+<h3 class="font-headline-sm text-headline-sm uppercase text-inverse-on-surface leading-none">ONLINE MATCHMAKING</h3>
+</div>
+<span class="w-11 h-11 rounded-full border border-inverse-on-surface flex items-center justify-center font-label-lg text-label-lg text-inverse-on-surface group-hover:bg-inverse-on-surface group-hover:text-inverse-surface transition-colors">
+            ↗
+          </span>
+</a>
+<!-- Row 4 -->
+<a class="flex items-center justify-between py-4 group" href="#">
+<div>
+<span class="font-label-sm text-label-sm text-primary-container block mb-0.5">04 // TIMED SEED</span>
+<h3 class="font-headline-sm text-headline-sm uppercase text-inverse-on-surface leading-none">DAILY CHALLENGE #412</h3>
+</div>
+<span class="w-11 h-11 rounded-full border border-inverse-on-surface flex items-center justify-center font-label-lg text-label-lg text-inverse-on-surface group-hover:bg-inverse-on-surface group-hover:text-inverse-surface transition-colors">
+            ↗
+          </span>
+</a>
+</div>
+</section>
+</main>
+<!-- 7. Diagonal Polarity Cut Footer -->
+<div class="relative w-full h-10 bg-inverse-surface overflow-hidden">
+<div class="absolute inset-0 bg-primary-container diagonal-cut-vermilion"></div>
+<div class="absolute inset-0 bg-surface-container-lowest diagonal-cut-dark"></div>
+</div>
+<footer class="w-full px-4 py-8 flex flex-col gap-4 bg-surface-container-lowest text-on-surface border-t border-outline-variant dark:border-outline-variant rounded-none">
+<div class="flex flex-col gap-1">
+<span class="font-headline-lg-mobile text-headline-lg-mobile uppercase text-on-surface leading-none">PLAY NOW</span>
+<span class="font-label-md text-label-md text-primary-container">LOCAL · WI-FI · ONLINE</span>
+</div>
+<nav class="flex flex-wrap gap-x-6 gap-y-2 pt-4 border-t border-surface-container-high">
+<a class="font-label-md text-label-md text-primary-container underline hover:text-primary-container active:scale-95 transition-all duration-150" href="#">INDEX</a>
+<a class="font-label-md text-label-md text-on-surface hover:text-primary-container active:scale-95 transition-all duration-150" href="#">ARCHIVE</a>
+<a class="font-label-md text-label-md text-on-surface hover:text-primary-container active:scale-95 transition-all duration-150" href="#">MANIFESTO</a>
+<a class="font-label-md text-label-md text-on-surface hover:text-primary-container active:scale-95 transition-all duration-150" href="#">CONTACT</a>
+</nav>
+<div class="pt-2">
+<span class="font-label-sm text-label-sm text-on-secondary-container">LAZY GAMES // EDITORIAL CATALOG 2025</span>
+</div>
+</footer>
+<script>
+    // Scroll Progress Bar
+    const progressEl = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      progressEl.style.width = `${progress}%`;
+    }, { passive: true });
+
+    // Polarity Toggle
+    const polarityBtn = document.getElementById('polarity-toggle');
+    polarityBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Filter Tabs
+    const tabs = document.querySelectorAll('.filter-tab');
+    const cards = document.querySelectorAll('.game-card');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const filter = tab.getAttribute('data-filter');
+
+        tabs.forEach(t => {
+          t.classList.remove('bg-inverse-surface', 'text-inverse-on-surface');
+          t.classList.add('bg-surface-container-lowest', 'text-on-secondary-container');
+        });
+        tab.classList.remove('bg-surface-container-lowest', 'text-on-secondary-container');
+        tab.classList.add('bg-inverse-surface', 'text-inverse-on-surface');
+
+        cards.forEach(card => {
+          if (filter === 'ALL' || card.getAttribute('data-category') === filter) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:lazy_games/providers/checkers_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/providers/checkers_provider.dart';
-import 'package:lazy_games/widgets/animated_neon_container.dart';
+import 'package:provider/provider.dart';
 
 class CheckersScreen extends StatefulWidget {
   const CheckersScreen({super.key});
@@ -29,18 +29,18 @@ class _CheckersScreenState extends State<CheckersScreen> {
       _netInitialized = true;
       _netManager = Provider.of<NetworkManager>(context, listen: false);
       _provider = Provider.of<CheckersProvider>(context, listen: false);
-      
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       final isNetwork = args?['network'] ?? false;
       _isOnline = args?['online'] ?? false;
-      
       final role = _netManager.role == NetworkRole.host ? 'host' : 'client';
 
       if (_isOnline) {
         _roomManager = Provider.of<SupabaseRoomManager>(context, listen: false);
         _roomManager?.addMessageListener(_handleOnlineMessage);
-        
-        final onlineRole = _roomManager?.role == OnlineRole.host ? 'host' : 'client';
+        final onlineRole =
+            _roomManager?.role == OnlineRole.host ? 'host' : 'client';
         _provider.setupGame(isNetwork: true, role: onlineRole);
       } else {
         _provider.setupGame(isNetwork: isNetwork, role: role);
@@ -49,9 +49,10 @@ class _CheckersScreenState extends State<CheckersScreen> {
       if (isNetwork) {
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == 'checkers_move') {
-            final from = packet['data']['from'] as int;
-            final to = packet['data']['to'] as int;
-            _provider.handleNetworkMove(from, to);
+            _provider.handleNetworkMove(
+              packet['data']['from'] as int,
+              packet['data']['to'] as int,
+            );
           } else if (packet['type'] == 'checkers_reset') {
             _provider.setupGame(isNetwork: true, role: role);
           }
@@ -62,11 +63,10 @@ class _CheckersScreenState extends State<CheckersScreen> {
 
   void _handleOnlineMessage(Map<String, dynamic> data) {
     if (data['type'] == 'checkers_online_move') {
-      final from = data['from'] as int;
-      final to = data['to'] as int;
-      _provider.handleNetworkMove(from, to);
+      _provider.handleNetworkMove(data['from'] as int, data['to'] as int);
     } else if (data['type'] == 'checkers_online_reset') {
-      final onlineRole = _roomManager?.role == OnlineRole.host ? 'host' : 'client';
+      final onlineRole =
+          _roomManager?.role == OnlineRole.host ? 'host' : 'client';
       _provider.setupGame(isNetwork: true, role: onlineRole);
     }
   }
@@ -80,68 +80,43 @@ class _CheckersScreenState extends State<CheckersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<CheckersProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
+    final p1 = provider.board.where((p) => p == 1 || p == 2).length;
+    final p2 = provider.board.where((p) => p == 3 || p == 4).length;
+    final captured = (24 - (p1 + p2)).clamp(0, 24);
 
-    Widget statusWidget;
+    String statusText;
     if (provider.winner != 0) {
-      String winnerText;
-      if (provider.isNetworkGame) {
-        final iWon =
-            (provider.myRole == 'host' && provider.winner == 1) ||
-            (provider.myRole == 'client' && provider.winner == 2);
-        winnerText = iWon ? "YOU WIN!" : "OPPONENT WINS!";
-      } else {
-        winnerText = provider.winner == 1 ? "PINK WINS!" : "CYAN WINS!";
-      }
-      statusWidget = AnimatedNeonContainer(
-        color: AppTheme.neonGreen,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: Text(
-          winnerText,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.white,
-          ),
-        ),
-      );
+      statusText = provider.winner == 1 ? 'Coral Wins' : 'Bone Wins';
     } else {
-      String turnText;
-      final isMyTurn = provider.isMyTurn;
-      if (provider.isNetworkGame) {
-        turnText = isMyTurn ? "YOUR TURN" : "OPPONENT'S TURN";
-      } else {
-        turnText = provider.isPlayer1Turn
-            ? "PLAYER 1'S TURN (PINK)"
-            : "PLAYER 2'S TURN (CYAN)";
-      }
-
-      statusWidget = AnimatedNeonContainer(
-        color: provider.isPlayer1Turn ? AppTheme.neonPink : AppTheme.neonCyan,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: Text(
-          turnText,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-      );
+      statusText = provider.isNetworkGame
+          ? (provider.isMyTurn ? 'Your Turn' : 'Opponent Turn')
+          : (provider.isPlayer1Turn ? 'Turn · Coral' : 'Turn · Bone');
     }
 
     final iWon =
         (provider.myRole == 'host' && provider.winner == 1) ||
         (provider.myRole == 'client' && provider.winner == 2);
-    final isWinner = provider.winner != 0 && (!provider.isNetworkGame || iWon);
-    final winSubtitle = provider.isNetworkGame
-        ? 'YOU WON!'
-        : (provider.winner == 1 ? 'PINK WINS!' : 'CYAN WINS!');
 
     return GameShell(
       title: 'Checkers',
       rules:
-          'Select your pieces and move diagonally forward on dark squares. Capture opponent pieces by jumping over them. Reach the end to get crowned King!',
-      statusWidget: statusWidget,
-      isWinner: isWinner,
-      winSubtitle: winSubtitle,
+          'Move diagonally forward on dark squares. Jump opponent pieces to capture. Reach the far edge to crown a King.',
+      statusWidget: StatusBadge(
+        label: statusText,
+        dotColor: provider.winner != 0
+            ? c.success
+            : (provider.isPlayer1Turn ? c.playerB : c.bone),
+      ),
+      progressValue: captured / 24,
+      progressLabel: 'Captured',
+      progressTrailing: 'VRM $p1 · BNE $p2',
+      isWinner: provider.winner != 0 && (!provider.isNetworkGame || iWon),
+      winSubtitle: provider.winner == 1
+          ? 'Coral cleared the board.'
+          : 'Bone cleared the board.',
       isOnlineGame: _isOnline,
       isInProgress: provider.winner == 0,
       onReset:
@@ -151,9 +126,8 @@ class _CheckersScreenState extends State<CheckersScreen> {
           ? null
           : () {
               if (_isOnline) {
-                final onlineRole = _roomManager?.role == OnlineRole.host
-                    ? 'host'
-                    : 'client';
+                final onlineRole =
+                    _roomManager?.role == OnlineRole.host ? 'host' : 'client';
                 _provider.setupGame(isNetwork: true, role: onlineRole);
                 _roomManager?.sendGameState({'type': 'checkers_online_reset'});
               } else if (provider.isNetworkGame) {
@@ -163,126 +137,112 @@ class _CheckersScreenState extends State<CheckersScreen> {
                 _provider.setupGame(isNetwork: false, role: 'host');
               }
             },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (provider.isNetworkGame) ...[
-            Text(
-              "Your Color: ${provider.myRole == 'host' ? 'Pink' : 'Cyan'}",
-              style: TextStyle(
-                color: provider.myRole == 'host'
-                    ? AppTheme.neonPink
-                    : AppTheme.neonCyan,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            border: Border.all(color: c.borderStrong, width: 1.2),
+          ),
+          child: Column(
+            children: List.generate(8, (row) {
+              return Expanded(
+                child: Row(
+                  children: List.generate(8, (col) {
+                    final index = row * 8 + col;
+                    final isDark = (row + col) % 2 != 0;
+                    final piece = provider.board[index];
+                    final isSel = provider.selectedPiece == index;
+                    final isValid = provider.validMoves.contains(index);
 
-          // 8x8 Checkers Board Frame
-          AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.04),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 8,
-                ),
-                itemCount: 64,
-                itemBuilder: (context, index) {
-                  final row = index ~/ 8;
-                  final col = index % 8;
-                  final isDarkSquare = (row + col) % 2 != 0;
-                  final piece = provider.board[index];
-                  final isSelected = provider.selectedPiece == index;
-                  final isValidMove = provider.validMoves.contains(index);
-
-                  Color squareColor = isDarkSquare
-                      ? Colors.black45
-                      : Colors.white.withOpacity(0.04);
-                  if (isValidMove) {
-                    squareColor = AppTheme.neonGreen.withOpacity(0.15);
-                  }
-
-                  return GestureDetector(
-                    onTap: () {
-                      if (provider.isMyTurn && provider.winner == 0) {
-                        if (isDarkSquare) {
-                          if (isValidMove) {
-                            final fromIdx = provider.selectedPiece;
-                            final success = provider.makeMove(index);
-                            if (success) {
-                              AudioService.instance.gameMove();
-                              if (_isOnline) {
-                                _roomManager?.sendGameState({
-                                  'board': provider.board,
-                                  'isPlayer1Turn': provider.isPlayer1Turn,
-                                });
-                              } else if (provider.isNetworkGame) {
-                                netManager.sendMessage('checkers_move', {
-                                  'from': fromIdx,
-                                  'to': index,
-                                });
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (provider.isMyTurn && provider.winner == 0 && isDark) {
+                            if (isValid) {
+                              final fromIdx = provider.selectedPiece;
+                              if (provider.makeMove(index)) {
+                                AudioService.instance.gameMove();
+                                if (_isOnline) {
+                                  _roomManager?.sendGameState({
+                                    'board': provider.board,
+                                    'isPlayer1Turn': provider.isPlayer1Turn,
+                                  });
+                                } else if (provider.isNetworkGame) {
+                                  netManager.sendMessage('checkers_move', {
+                                    'from': fromIdx,
+                                    'to': index,
+                                  });
+                                }
                               }
+                            } else {
+                              provider.selectPiece(index);
                             }
-                          } else {
-                            provider.selectPiece(index);
                           }
-                        }
-                      }
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: squareColor,
-                        border: Border.all(
-                          color: isSelected
-                              ? AppTheme.neonGreen
-                              : isValidMove
-                              ? AppTheme.neonGreen.withOpacity(0.5)
-                              : Colors.transparent,
-                          width: (isSelected || isValidMove) ? 1.5 : 0,
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isValid
+                                ? c.successSoft
+                                : (isDark ? c.surfaceRaised : c.background),
+                            border: Border.all(
+                              color: isSel
+                                  ? c.accent
+                                  : (isValid ? c.success : Colors.transparent),
+                              width: (isSel || isValid) ? 1.5 : 0,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: isValid && piece == 0
+                              ? Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: c.success,
+                                    shape: BoxShape.circle,
+                                  ),
+                                )
+                              : _piece(c, piece),
                         ),
                       ),
-                      child: Center(child: _buildPiece(piece)),
-                    ),
-                  );
-                },
-              ),
-            ),
+                    );
+                  }),
+                ),
+              );
+            }),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPiece(int piece) {
+  Widget _piece(GalleryColors c, int piece) {
     if (piece == 0) return const SizedBox.shrink();
-
     final isP1 = piece == 1 || piece == 2;
     final isKing = piece == 2 || piece == 4;
-    final pieceColor = isP1 ? AppTheme.neonPink : AppTheme.neonCyan;
+    final col = isP1 ? c.playerB : c.playerA;
 
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: pieceColor.withOpacity(0.15),
-        shape: BoxShape.circle,
-        border: Border.all(color: pieceColor, width: 2),
-        boxShadow: [
-          BoxShadow(color: pieceColor.withOpacity(0.4), blurRadius: 8),
-        ],
+    return FractionallySizedBox(
+      widthFactor: 0.72,
+      heightFactor: 0.72,
+      child: Container(
+        decoration: BoxDecoration(
+          color: col,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isP1 ? const Color(0xFFEDEAE3) : c.boneInk,
+            width: 1.5,
+          ),
+        ),
+        child: isKing
+            ? Icon(
+                Icons.star_rounded,
+                size: 13,
+                color: isP1 ? const Color(0xFFEDEAE3) : c.boneInk,
+              )
+            : null,
       ),
-      child: isKing
-          ? const Icon(Icons.star, color: Colors.amber, size: 14)
-          : null,
     );
   }
 }

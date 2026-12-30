@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Lazy Games — Precision Mind &amp; Board Suite</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Plus+Jakarta+Sans:wght@400;500&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "signal-amber": "#D9823B",
+            "on-primary": "#2e3133",
+            "inverse-on-surface": "#2f3133",
+            "slate-ash": "#767F8A",
+            "primary-fixed": "#e1e3e5",
+            "surface-container-high": "#282a2c",
+            "secondary-container": "#904900",
+            "tertiary-fixed": "#ede0db",
+            "surface-container": "#1e2022",
+            "muted-mauve": "#8B7391",
+            "on-tertiary": "#362f2c",
+            "tertiary-fixed-dim": "#d1c4bf",
+            "warm-sand": "#B99B6B",
+            "hairline-border": "#2A3038",
+            "surface-dim": "#121416",
+            "surface-variant": "#333537",
+            "on-primary-fixed-variant": "#444749",
+            "secondary": "#ffb782",
+            "outline": "#8e9193",
+            "on-secondary-container": "#ffcaa6",
+            "on-surface-variant": "#c4c7c9",
+            "error": "#ffb4ab",
+            "primary": "#ffffff",
+            "steel-teal": "#529294",
+            "on-tertiary-fixed-variant": "#4e4542",
+            "on-primary-fixed": "#191c1e",
+            "ceramic-primary": "#ECEEF0",
+            "graphite-panel": "#14171B",
+            "on-error": "#690005",
+            "secondary-fixed": "#ffdcc5",
+            "anodized-card": "#1A1E23",
+            "on-secondary": "#4f2500",
+            "on-background": "#e2e2e5",
+            "inverse-surface": "#e2e2e5",
+            "dusty-terracotta": "#C26D5E",
+            "surface-container-lowest": "#0c0e10",
+            "on-tertiary-fixed": "#211a17",
+            "on-secondary-fixed-variant": "#703800",
+            "outline-variant": "#444749",
+            "on-error-container": "#ffdad6",
+            "on-secondary-fixed": "#301400",
+            "tertiary": "#ffffff",
+            "cool-pewter": "#7B8894",
+            "on-tertiary-container": "#6c625f",
+            "inverse-primary": "#5c5f61",
+            "background": "#121416",
+            "surface-bright": "#38393c",
+            "surface-tint": "#c4c7c9",
+            "error-container": "#93000a",
+            "surface-container-highest": "#333537",
+            "primary-container": "#e1e3e5",
+            "secondary-fixed-dim": "#ffb782",
+            "on-primary-container": "#626567",
+            "slate-blue": "#5D82A0",
+            "tertiary-container": "#ede0db",
+            "strong-rim": "#3A424D",
+            "surface": "#121416",
+            "obsidian-canvas": "#0E1012",
+            "surface-container-low": "#1a1c1e",
+            "brushed-pewter": "#9BA3AC",
+            "toned-rust": "#C95B55",
+            "toned-ochre": "#D49A4A",
+            "ceramic-ice": "#E6EAEE",
+            "primary-fixed-dim": "#c4c7c9",
+            "toned-sage": "#5FA882",
+            "on-surface": "#e2e2e5",
+            "elevated-slate": "#22272E"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "8px",
+            "margin": "16px",
+            "space-md": "12px",
+            "space-xs": "4px",
+            "space-xl": "24px",
+            "gutter": "16px",
+            "space-2xl": "32px",
+            "space-lg": "16px"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Space Grotesk"
+            ],
+            "display-lg-mobile": [
+              "Space Grotesk"
+            ],
+            "body-md": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg": [
+              "Space Grotesk"
+            ],
+            "button-label": [
+              "Plus Jakarta Sans"
+            ],
+            "title-card": [
+              "Space Grotesk"
+            ],
+            "label-mono": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-lg-mobile": [
+              "30px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "display-lg": [
+              "36px",
+              {
+                "lineHeight": "40px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "600"
+              }
+            ],
+            "button-label": [
+              "14px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0em",
+                "fontWeight": "500"
+              }
+            ],
+            "title-card": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-mono": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-obsidian-canvas text-ceramic-primary font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-graphite-panel dark:bg-graphite-panel">
+<div class="max-w-[960px] mx-auto flex justify-between items-center w-full px-4 h-14">
+<div class="flex items-center gap-3">
+<button aria-label="Grid view" class="flex items-center justify-center text-ceramic-primary dark:text-ceramic-primary hover:bg-elevated-slate dark:hover:bg-elevated-slate rounded-lg p-1.5 active:scale-[0.97] transition-transform duration-75" data-icon="grid_view" type="button">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md text-ceramic-primary dark:text-ceramic-primary tracking-tight leading-none">Lazy Games</span>
+<span class="font-label-mono text-label-mono text-slate-ash leading-none mt-1">13 mind &amp; board games</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<nav class="hidden md:flex items-center gap-1 mr-2">
+<a class="px-3 py-1.5 rounded-lg bg-elevated-slate text-ceramic-primary font-label-mono text-label-mono" href="#">Catalog</a>
+<a class="px-3 py-1.5 rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono transition-colors" href="#">Daily</a>
+<a class="px-3 py-1.5 rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono transition-colors" href="#">Stats</a>
+<a class="px-3 py-1.5 rounded-lg text-brushed-pewter hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono transition-colors" href="#">Settings</a>
+</nav>
+<div class="flex items-center gap-2 bg-anodized-card border border-hairline-border rounded-lg px-2.5 py-1">
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage"></span>
+<span class="font-label-mono text-label-mono text-ceramic-primary dark:text-ceramic-primary">13 GAMES</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-[960px] mx-auto px-4 pt-4 pb-24 space-y-4">
+<!-- Segmented Category Filter Rail -->
+<section aria-label="Category filter">
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="category-rail">
+<button class="filter-chip shrink-0 px-3.5 py-2 rounded-[10px] bg-elevated-slate text-ceramic-primary border-b-2 border-signal-amber font-label-mono text-label-mono active:scale-[0.97] transition-transform duration-75" data-filter="All" type="button">All</button>
+<button class="filter-chip shrink-0 px-3.5 py-2 rounded-[10px] bg-anodized-card text-brushed-pewter border border-hairline-border hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono active:scale-[0.97] transition-transform duration-75" data-filter="Puzzle" type="button">Puzzle</button>
+<button class="filter-chip shrink-0 px-3.5 py-2 rounded-[10px] bg-anodized-card text-brushed-pewter border border-hairline-border hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono active:scale-[0.97] transition-transform duration-75" data-filter="Logic" type="button">Logic</button>
+<button class="filter-chip shrink-0 px-3.5 py-2 rounded-[10px] bg-anodized-card text-brushed-pewter border border-hairline-border hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono active:scale-[0.97] transition-transform duration-75" data-filter="Classic" type="button">Classic</button>
+<button class="filter-chip shrink-0 px-3.5 py-2 rounded-[10px] bg-anodized-card text-brushed-pewter border border-hairline-border hover:bg-elevated-slate hover:text-ceramic-primary font-label-mono text-label-mono active:scale-[0.97] transition-transform duration-75" data-filter="Strategy" type="button">Strategy</button>
+</div>
+</section>
+<!-- Featured Daily Slot -->
+<section aria-label="Featured daily puzzle">
+<div class="bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex items-center justify-between gap-4">
+<div class="flex-1 min-w-0 space-y-2">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber shrink-0"></span>
+<span class="font-label-mono text-label-mono text-slate-ash">Daily challenge</span>
+</div>
+<div class="flex items-baseline justify-between gap-2">
+<h2 class="font-title-card text-title-card text-ceramic-primary truncate">Daily Sudoku · #412</h2>
+<span class="font-label-mono text-label-mono text-brushed-pewter shrink-0">68%</span>
+</div>
+<div class="w-full h-[3px] bg-elevated-slate rounded-[2px] overflow-hidden">
+<div class="h-full bg-signal-amber rounded-[2px]" style="width: 68%;"></div>
+</div>
+</div>
+<button class="shrink-0 bg-ceramic-primary text-obsidian-canvas font-button-label text-button-label rounded-[12px] px-4 py-2.5 active:scale-[0.97] transition-transform duration-75" type="button">
+          Play
+        </button>
+</div>
+</section>
+<!-- Game Catalog Grid -->
+<section aria-label="Game catalog">
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="game-grid">
+<!-- 1. Tic Tac Toe -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Classic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Classic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage" title="Local &amp; Online"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-1 w-14 h-14">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">X</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">O</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">X</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">O</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">X</div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Tic Tac Toe</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Three-in-a-row duel on a crisp 3x3 grid.</p>
+</div>
+</article>
+<!-- 2. Sudoku -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Logic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Logic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-0.5 w-14 h-14 border border-strong-rim p-0.5 rounded-sm">
+<div class="bg-elevated-slate flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">4</div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center font-label-mono text-label-mono text-brushed-pewter">9</div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center font-label-mono text-label-mono text-signal-amber">2</div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center font-label-mono text-label-mono text-brushed-pewter">7</div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">1</div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Sudoku</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Classic 9x9 number placement with pencil marks.</p>
+</div>
+</article>
+<!-- 3. 2048 -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Puzzle">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Puzzle</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-2 gap-1 w-14 h-14">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-brushed-pewter">2</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">8</div>
+<div class="bg-signal-amber/20 border border-signal-amber rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">64</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">2048</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Slide and merge matching powers of two.</p>
+</div>
+</article>
+<!-- 4. Memory Match -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Puzzle">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Puzzle</span>
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage" title="Local &amp; Online"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-1 w-16 h-12">
+<div class="bg-elevated-slate rounded-sm border border-strong-rim"></div>
+<div class="bg-signal-amber/20 border border-signal-amber rounded-sm flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-signal-amber"></span>
+</div>
+<div class="bg-elevated-slate rounded-sm border border-strong-rim"></div>
+<div class="bg-elevated-slate rounded-sm border border-strong-rim"></div>
+<div class="bg-elevated-slate rounded-sm border border-strong-rim"></div>
+<div class="bg-signal-amber/20 border border-signal-amber rounded-sm flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-signal-amber"></span>
+</div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Memory Match</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Flip matte tiles to pair geometric symbols.</p>
+</div>
+</article>
+<!-- 5. Connect Four -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Strategy">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Strategy</span>
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage" title="Local &amp; Online"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-4 gap-1 w-16 h-12">
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-ceramic-primary"></div>
+<div class="rounded-full bg-signal-amber"></div>
+<div class="rounded-full bg-obsidian-canvas border border-hairline-border"></div>
+<div class="rounded-full bg-signal-amber"></div>
+<div class="rounded-full bg-ceramic-primary"></div>
+<div class="rounded-full bg-ceramic-primary"></div>
+<div class="rounded-full bg-signal-amber"></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Connect Four</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Drop discs to align four in any direction.</p>
+</div>
+</article>
+<!-- 6. Minesweeper -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Logic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Logic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-0.5 w-14 h-14">
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-steel-teal">1</div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-toned-sage">2</div>
+<div class="bg-obsidian-canvas flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-toned-rust"></span>
+</div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-steel-teal">1</div>
+<div class="bg-obsidian-canvas"></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Minesweeper</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Sweep safe cells using numeric proximity clues.</p>
+</div>
+</article>
+<!-- 7. Word Search -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Puzzle">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Puzzle</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-4 gap-0.5 w-16 h-12">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">L</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">A</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">Z</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">Y</div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-slate-ash">R</div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-slate-ash">T</div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-slate-ash">M</div>
+<div class="bg-obsidian-canvas flex items-center justify-center font-label-mono text-label-mono text-slate-ash">K</div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Word Search</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Trace hidden terms across a letter matrix.</p>
+</div>
+</article>
+<!-- 8. Sliding Puzzle -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Puzzle">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Puzzle</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-0.5 w-14 h-14">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">1</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">2</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">3</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">4</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">5</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">6</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">7</div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">8</div>
+<div class="bg-obsidian-canvas rounded-sm border border-dashed border-strong-rim"></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Sliding Puzzle</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Order numbered tiles into sequential alignment.</p>
+</div>
+</article>
+<!-- 9. Checkers -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Strategy">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Strategy</span>
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage" title="Local &amp; Online"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 w-14 h-14 border border-strong-rim rounded-sm overflow-hidden">
+<div class="bg-elevated-slate flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-ceramic-primary"></span></div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-ceramic-primary"></span></div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate"></div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-signal-amber"></span></div>
+<div class="bg-obsidian-canvas"></div>
+<div class="bg-elevated-slate flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-signal-amber"></span></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Checkers</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Diagonal captures and kinged endgames.</p>
+</div>
+</article>
+<!-- 10. Mini Zudoku -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Logic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Logic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-2 gap-1 w-12 h-12 border border-strong-rim p-1 rounded-sm">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-ceramic-primary">1</div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-obsidian-canvas rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center font-label-mono text-label-mono text-signal-amber">4</div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Mini Zudoku</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Compact 4x4 deduction for rapid sessions.</p>
+</div>
+</article>
+<!-- 11. Zip -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Logic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Logic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-ceramic-primary text-obsidian-canvas font-label-mono text-label-mono flex items-center justify-center">1</span>
+<span class="w-4 h-0.5 bg-signal-amber"></span>
+<span class="w-4 h-4 rounded-full bg-elevated-slate border border-signal-amber text-signal-amber font-label-mono text-label-mono flex items-center justify-center">2</span>
+<span class="w-4 h-0.5 bg-strong-rim"></span>
+<span class="w-4 h-4 rounded-full bg-elevated-slate border border-strong-rim text-brushed-pewter font-label-mono text-label-mono flex items-center justify-center">3</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Zip</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Draw one continuous path through every node.</p>
+</div>
+</article>
+<!-- 12. Tango -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Logic">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Logic</span>
+<span class="w-1.5 h-1.5 rounded-full bg-signal-amber" title="Solo"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-2 gap-1.5 w-12 h-12">
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-signal-amber"></span></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full border border-ceramic-primary"></span></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full border border-ceramic-primary"></span></div>
+<div class="bg-elevated-slate rounded-sm flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-signal-amber"></span></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Tango</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Balance binary tokens across rows and columns.</p>
+</div>
+</article>
+<!-- 13. Patchable -->
+<article class="game-card bg-anodized-card border border-hairline-border rounded-[16px] p-4 flex flex-col justify-between gap-3 hover:border-strong-rim active:scale-[0.97] transition-transform duration-75 cursor-pointer" data-category="Strategy">
+<div class="flex items-center justify-between">
+<span class="font-label-mono text-label-mono text-slate-ash">Strategy</span>
+<span class="w-1.5 h-1.5 rounded-full bg-toned-sage" title="Local &amp; Online"></span>
+</div>
+<div class="h-20 bg-graphite-panel border border-hairline-border rounded-xl flex items-center justify-center p-2">
+<div class="grid grid-cols-3 gap-0.5 w-14 h-12">
+<div class="col-span-2 bg-signal-amber/30 border border-signal-amber rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="bg-elevated-slate rounded-sm"></div>
+<div class="col-span-2 bg-ceramic-primary/20 border border-ceramic-primary rounded-sm"></div>
+</div>
+</div>
+<div>
+<h3 class="font-title-card text-title-card text-ceramic-primary">Patchable</h3>
+<p class="font-body-md text-body-md text-brushed-pewter line-clamp-2 mt-0.5">Claim territory with interlocking polyominoes.</p>
+</div>
+</article>
+</div>
+</section>
+<!-- Quiet Footer -->
+<footer class="w-full pt-4 pb-2 flex flex-col items-center justify-center gap-2 border-t border-hairline-border">
+<p class="font-label-mono text-label-mono text-slate-ash text-center">Local · Wi-Fi · Online</p>
+<div class="flex items-center gap-4 font-label-mono text-label-mono text-slate-ash">
+<span>LAZY GAMES // PRECISION SUITE</span>
+<a class="hover:text-ceramic-primary transition-colors" href="#">About</a>
+<a class="hover:text-ceramic-primary transition-colors" href="#">Privacy</a>
+<a class="hover:text-ceramic-primary transition-colors" href="#">Changelog</a>
+</div>
+</footer>
+</main>
+<!-- BottomNavBar (Mobile) -->
+<nav aria-label="Primary navigation" class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-graphite-panel dark:bg-graphite-panel">
+<a class="flex flex-col items-center justify-center bg-elevated-slate dark:bg-elevated-slate text-ceramic-primary dark:text-ceramic-primary rounded-xl px-3 py-1.5 border-b-2 border-signal-amber dark:border-signal-amber active:scale-[0.97] transition-transform duration-75" data-icon="sports_esports" href="#">
+<span class="material-symbols-outlined text-[20px]">sports_esports</span>
+<span class="font-label-mono text-label-mono mt-0.5">Catalog</span>
+</a>
+<a class="flex flex-col items-center justify-center text-brushed-pewter dark:text-brushed-pewter px-3 py-1.5 hover:bg-anodized-card dark:hover:bg-anodized-card hover:text-ceramic-primary dark:hover:text-ceramic-primary rounded-xl active:scale-[0.97] transition-transform duration-75" data-icon="today" href="#">
+<span class="material-symbols-outlined text-[20px]">today</span>
+<span class="font-label-mono text-label-mono mt-0.5">Daily</span>
+</a>
+<a class="flex flex-col items-center justify-center text-brushed-pewter dark:text-brushed-pewter px-3 py-1.5 hover:bg-anodized-card dark:hover:bg-anodized-card hover:text-ceramic-primary dark:hover:text-ceramic-primary rounded-xl active:scale-[0.97] transition-transform duration-75" data-icon="analytics" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="font-label-mono text-label-mono mt-0.5">Stats</span>
+</a>
+<a class="flex flex-col items-center justify-center text-brushed-pewter dark:text-brushed-pewter px-3 py-1.5 hover:bg-anodized-card dark:hover:bg-anodized-card hover:text-ceramic-primary dark:hover:text-ceramic-primary rounded-xl active:scale-[0.97] transition-transform duration-75" data-icon="tune" href="#">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span class="font-label-mono text-label-mono mt-0.5">Settings</span>
+</a>
+</nav>
+<script>
+    (function () {
+      const chips = document.querySelectorAll('.filter-chip');
+      const cards = document.querySelectorAll('.game-card');
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const selected = chip.getAttribute('data-filter');
+
+          chips.forEach((c) => {
+            c.classList.remove('bg-elevated-slate', 'text-ceramic-primary', 'border-b-2', 'border-signal-amber');
+            c.classList.add('bg-anodized-card', 'text-brushed-pewter', 'border', 'border-hairline-border');
+          });
+
+          chip.classList.remove('bg-anodized-card', 'text-brushed-pewter', 'border', 'border-hairline-border');
+          chip.classList.add('bg-elevated-slate', 'text-ceramic-primary', 'border-b-2', 'border-signal-amber');
+
+          cards.forEach((card) => {
+            const cat = card.getAttribute('data-category');
+            if (selected === 'All' || cat === selected) {
+              card.classList.remove('hidden');
+            } else {
+              card.classList.add('hidden');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body></html>

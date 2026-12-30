@@ -3,12 +3,12 @@ import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/app_progress_bar.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
+import 'package:lazy_games/widgets/glass_button.dart';
 import 'package:provider/provider.dart';
-import 'liquid_glass_background.dart';
-import 'glass_button.dart';
-import 'glass_container.dart';
+import 'precision_background.dart';
 import 'win_overlay.dart';
-import 'lottie_loader.dart';
 
 class GameShell extends StatefulWidget {
   final String title;
@@ -21,8 +21,9 @@ class GameShell extends StatefulWidget {
   final String? winTitle;
   final String? winSubtitle;
   final bool isInProgress;
-
-  /// Set to true when the game is an online (Supabase) session.
+  final double? progressValue;
+  final String? progressLabel;
+  final String? progressTrailing;
   final bool isOnlineGame;
 
   const GameShell({
@@ -37,6 +38,9 @@ class GameShell extends StatefulWidget {
     this.winTitle,
     this.winSubtitle,
     this.isInProgress = true,
+    this.progressValue,
+    this.progressLabel,
+    this.progressTrailing,
     this.isOnlineGame = false,
   });
 
@@ -82,13 +86,22 @@ class _GameShellState extends State<GameShell> {
     final type = packet['type'];
     if (type == 'reload_request') {
       if (_isWaitingForApproval) {
-        // Simultaneous request: auto-approve
         _dismissActiveDialog();
         _isWaitingForApproval = false;
         _netManager.sendMessage('reload_approve', {});
         widget.onReset?.call();
       } else {
-        _showApprovalPromptDialog(_netManager);
+        _showApproveDeclineDialog(
+          onDecline: () {
+            _dismissActiveDialog();
+            _netManager.sendMessage('reload_decline', {});
+          },
+          onApprove: () {
+            _dismissActiveDialog();
+            _netManager.sendMessage('reload_approve', {});
+            if (_netManager.role == NetworkRole.host) widget.onReset?.call();
+          },
+        );
       }
     } else if (type == 'reload_approve') {
       if (_isWaitingForApproval) {
@@ -118,32 +131,32 @@ class _GameShellState extends State<GameShell> {
       final type = data['type'];
       final sender = data['sender'] as String?;
       final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-
-      // Ignore our own database update broadcasts
       if (sender == myRoleStr) return;
 
       if (type == 'reload_request') {
         if (_isWaitingForApproval) {
-          // Simultaneous requests: auto-approve
           _dismissActiveDialog();
           _isWaitingForApproval = false;
-          _roomManager.sendGameState({
-            'type': 'reload_approve',
-            'sender': myRoleStr,
-          });
-          if (_roomManager.role == OnlineRole.host) {
-            widget.onReset?.call();
-          }
+          _roomManager.sendGameState({'type': 'reload_approve', 'sender': myRoleStr});
+          if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
         } else {
-          _showOnlineApprovalPromptDialog();
+          _showApproveDeclineDialog(
+            onDecline: () {
+              _dismissActiveDialog();
+              _roomManager.sendGameState({'type': 'reload_decline', 'sender': myRoleStr});
+            },
+            onApprove: () {
+              _dismissActiveDialog();
+              _roomManager.sendGameState({'type': 'reload_approve', 'sender': myRoleStr});
+              if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
+            },
+          );
         }
       } else if (type == 'reload_approve') {
         if (_isWaitingForApproval) {
           _dismissActiveDialog();
           _isWaitingForApproval = false;
-          if (_roomManager.role == OnlineRole.host) {
-            widget.onReset?.call();
-          }
+          if (_roomManager.role == OnlineRole.host) widget.onReset?.call();
         }
       } else if (type == 'reload_decline') {
         if (_isWaitingForApproval) {
@@ -163,7 +176,16 @@ class _GameShellState extends State<GameShell> {
         widget.onReset?.call();
         return;
       }
-      _initiateOnlineReloadFlow();
+      _isWaitingForApproval = true;
+      final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
+      _showWaitingDialog(
+        onCancel: () {
+          _dismissActiveDialog();
+          _roomManager.sendGameState({'type': 'reload_cancel', 'sender': myRoleStr});
+          _isWaitingForApproval = false;
+        },
+      );
+      _roomManager.sendGameState({'type': 'reload_request', 'sender': myRoleStr});
       return;
     }
     final netManager = Provider.of<NetworkManager>(context, listen: false);
@@ -171,324 +193,113 @@ class _GameShellState extends State<GameShell> {
       widget.onReset?.call();
       return;
     }
-    _initiateReloadFlow(netManager);
-  }
-
-  void _initiateOnlineReloadFlow() {
     _isWaitingForApproval = true;
-    _showOnlineWaitingDialog();
-    final myRoleStr = _roomManager.role == OnlineRole.host ? 'host' : 'guest';
-    _roomManager.sendGameState({'type': 'reload_request', 'sender': myRoleStr});
-  }
-
-  void _initiateReloadFlow(NetworkManager netManager) {
-    _isWaitingForApproval = true;
-    _showWaitingDialog(netManager);
+    _showWaitingDialog(
+      onCancel: () {
+        _dismissActiveDialog();
+        netManager.sendMessage('reload_cancel', {});
+        _isWaitingForApproval = false;
+      },
+    );
     netManager.sendMessage('reload_request', {});
   }
 
-  void _showWaitingDialog(NetworkManager netManager) {
+  Widget _dialogCard({required Widget child}) {
+    final c = galleryColors(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 380),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
+              border: Border.all(color: c.borderStrong, width: 1),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showWaitingDialog({required VoidCallback onCancel}) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonCyan.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Restart Request Sent',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
-                      const Center(child: LottieLoader(size: 220)),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Waiting for opponent to approve...',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      GlassButton(
-                        isFullWidth: true,
-                        color: AppTheme.neonPink,
-                        label: const Text('Cancel Request'),
-                        onPressed: () {
-                          _dismissActiveDialog();
-                          netManager.sendMessage('reload_cancel', {});
-                          _isWaitingForApproval = false;
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+        return _dialogCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Restart request sent', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 14),
+              const AppProgressBar(value: null, label: 'Waiting for opponent'),
+              const SizedBox(height: 20),
+              GlassButton(
+                isPrimary: false,
+                color: c.accent,
+                label: const Text('Cancel request'),
+                onPressed: onCancel,
               ),
-            ),
+            ],
           ),
         );
       },
     );
   }
 
-  void _showApprovalPromptDialog(NetworkManager netManager) {
+  void _showApproveDeclineDialog({
+    required VoidCallback onDecline,
+    required VoidCallback onApprove,
+  }) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonPink.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Restart Game?',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your opponent wants to restart the game. Do you approve?',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: GlassButton(
-                              isFullWidth: true,
-                              color: AppTheme.neonPink,
-                              label: const Text('Decline'),
-                              onPressed: () {
-                                _dismissActiveDialog();
-                                netManager.sendMessage('reload_decline', {});
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: GlassButton(
-                              isFullWidth: true,
-                              color: AppTheme.neonGreen,
-                              label: const Text('Approve'),
-                              onPressed: () {
-                                _dismissActiveDialog();
-                                netManager.sendMessage('reload_approve', {});
-                                if (netManager.role == NetworkRole.host) {
-                                  widget.onReset?.call();
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+        return _dialogCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Restart match?', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 8),
+              Text(
+                'Your opponent wants to start a fresh board.',
+                style: bodyStyle(context, color: c.mutedText),
               ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showOnlineWaitingDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-      builder: (dialogContext) {
-        _activeDialogContext = dialogContext;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonCyan.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Restart Request Sent',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
-                      const Center(child: LottieLoader(size: 220)),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Waiting for opponent to approve...',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      GlassButton(
-                        isFullWidth: true,
-                        color: AppTheme.neonPink,
-                        label: const Text('Cancel Request'),
-                        onPressed: () {
-                          _dismissActiveDialog();
-                          final myRoleStr = _roomManager.role == OnlineRole.host
-                              ? 'host'
-                              : 'guest';
-                          _roomManager.sendGameState({
-                            'type': 'reload_cancel',
-                            'sender': myRoleStr,
-                          });
-                          _isWaitingForApproval = false;
-                        },
-                      ),
-                    ],
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlassButton(
+                      isPrimary: false,
+                      color: c.accent,
+                      label: const Text('Decline'),
+                      onPressed: onDecline,
+                    ),
                   ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showOnlineApprovalPromptDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-      builder: (dialogContext) {
-        _activeDialogContext = dialogContext;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonPink.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Restart Game?',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your opponent wants to restart the game. Do you approve?',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: GlassButton(
-                              isFullWidth: true,
-                              color: AppTheme.neonPink,
-                              label: const Text('Decline'),
-                              onPressed: () {
-                                _dismissActiveDialog();
-                                final myRoleStr =
-                                    _roomManager.role == OnlineRole.host
-                                    ? 'host'
-                                    : 'guest';
-                                _roomManager.sendGameState({
-                                  'type': 'reload_decline',
-                                  'sender': myRoleStr,
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: GlassButton(
-                              isFullWidth: true,
-                              color: AppTheme.neonGreen,
-                              label: const Text('Approve'),
-                              onPressed: () {
-                                _dismissActiveDialog();
-                                final myRoleStr =
-                                    _roomManager.role == OnlineRole.host
-                                    ? 'host'
-                                    : 'guest';
-                                _roomManager.sendGameState({
-                                  'type': 'reload_approve',
-                                  'sender': myRoleStr,
-                                });
-                                if (_roomManager.role == OnlineRole.host) {
-                                  widget.onReset?.call();
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GlassButton(
+                      isPrimary: true,
+                      label: const Text('Approve'),
+                      onPressed: onApprove,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ),
+            ],
           ),
         );
       },
@@ -496,60 +307,35 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _showConnectionClosedDialog() {
+    final c = galleryColors(context);
     _dismissActiveDialog();
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.60),
+      barrierColor: c.modalBarrier,
       builder: (dialogContext) {
         _activeDialogContext = dialogContext;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonPink.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Connection Closed',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your opponent has left the room or disconnected.',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      GlassButton(
-                        isFullWidth: true,
-                        color: AppTheme.neonPink,
-                        label: const Text('Return to Lobby'),
-                        onPressed: () {
-                          _dismissActiveDialog();
-                          Navigator.of(context).pop(); // Pops the game screen
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+        return _dialogCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Connection closed', style: displayStyle(context, fontSize: 30)),
+              const SizedBox(height: 8),
+              Text(
+                'Your opponent left the room or disconnected.',
+                style: bodyStyle(context, color: c.mutedText),
               ),
-            ),
+              const SizedBox(height: 22),
+              GlassButton(
+                isPrimary: true,
+                label: const Text('Back to games'),
+                onPressed: () {
+                  _dismissActiveDialog();
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
           ),
         );
       },
@@ -557,57 +343,75 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _showDeclinedDialog() {
+    final c = galleryColors(context);
     showDialog(
       context: context,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-      builder: (context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: GlassContainer(
-                  elevation: GlassElevation.high,
-                  borderColor: AppTheme.neonPink.withOpacity(0.35),
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Request Declined',
-                        style: AppTheme.headlineMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
+      barrierColor: c.modalBarrier,
+      builder: (dialogContext) => _dialogCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Request declined', style: displayStyle(context, fontSize: 30)),
+            const SizedBox(height: 8),
+            Text(
+              'Your opponent chose to keep playing this board.',
+              style: bodyStyle(context, color: c.mutedText),
+            ),
+            const SizedBox(height: 20),
+            GlassButton(
+              isPrimary: true,
+              label: const Text('Continue'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirmLeave({
+    required String title,
+    required String message,
+  }) async {
+    final c = galleryColors(context);
+    return await showDialog<bool>(
+          context: context,
+          barrierColor: c.modalBarrier,
+          builder: (dialogContext) => _dialogCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: displayStyle(context, fontSize: 30)),
+                const SizedBox(height: 8),
+                Text(message, style: bodyStyle(context, color: c.mutedText)),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GlassButton(
+                        isPrimary: false,
+                        label: const Text('Stay'),
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your opponent declined the restart request.',
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GlassButton(
+                        isPrimary: true,
+                        color: c.accent,
+                        label: const Text('Leave'),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
                       ),
-                      const SizedBox(height: 24),
-                      GlassButton(
-                        color: AppTheme.neonCyan,
-                        label: const Text('OK'),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ),
+              ],
             ),
           ),
-        );
-      },
-    );
+        ) ??
+        false;
   }
 
   void _dismissActiveDialog() {
@@ -620,18 +424,13 @@ class _GameShellState extends State<GameShell> {
   @override
   void didUpdateWidget(covariant GameShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Fire win sound exactly once when isWinner transitions to true.
     if (widget.isWinner && !oldWidget.isWinner && !_didFireWinSound) {
       _didFireWinSound = true;
       AudioService.instance.win();
-      // Delay the win overlay so the user can see their final move.
-      Future.delayed(const Duration(milliseconds: 800), () {
-        if (mounted && widget.isWinner) {
-          setState(() => _showWinOverlay = true);
-        }
+      Future.delayed(const Duration(milliseconds: 560), () {
+        if (mounted && widget.isWinner) setState(() => _showWinOverlay = true);
       });
     }
-    // Reset flag when game resets.
     if (!widget.isWinner && oldWidget.isWinner) {
       _didFireWinSound = false;
       _showWinOverlay = false;
@@ -640,283 +439,159 @@ class _GameShellState extends State<GameShell> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final netManager = Provider.of<NetworkManager>(context);
     final roomManager = Provider.of<SupabaseRoomManager>(context);
+    ThemeController? themeCtrl;
+    try {
+      themeCtrl = context.watch<ThemeController>();
+    } catch (_) {}
+
+    final screenH = MediaQuery.sizeOf(context).height;
+    final maxBoardWidth = (screenH < 820) ? 400.0 : 470.0;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: AppTheme.darkBackground,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.neonCyan),
-          onPressed: () async {
-            // ── Online (Supabase) leave ──────────────────────────────────
-            if (widget.isOnlineGame) {
-              final roomManager = Provider.of<SupabaseRoomManager>(
-                context,
-                listen: false,
-              );
-              final leave =
-                  await showDialog<bool>(
-                    context: context,
-                    barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-                    builder: (context) => Dialog(
-                      backgroundColor: Colors.transparent,
-                      elevation: 0,
-                      child: Center(
-                        child: SingleChildScrollView(
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 400),
-                            child: GlassContainer(
-                              elevation: GlassElevation.high,
-                              borderColor: AppTheme.neonPink.withOpacity(0.35),
-                              borderRadius: 24,
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    'Leave Online Match?',
-                                    style: AppTheme.headlineMd.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'This will abandon the online game session.',
-                                    style: AppTheme.bodyMd.copyWith(
-                                      color: AppTheme.textSecondary,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 24),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(false),
-                                        child: Text(
-                                          'Cancel',
-                                          style: AppTheme.bodyMd.copyWith(
-                                            color: AppTheme.textSecondary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      GlassButton(
-                                        isFullWidth: false,
-                                        color: AppTheme.neonPink,
-                                        label: const Text('Leave'),
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(true),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ) ??
-                  false;
-              if (leave) {
-                await roomManager.leaveRoom();
-                if (context.mounted) Navigator.of(context).pop();
-              }
-              return;
-            }
-            // ── LAN leave ───────────────────────────────────────────────
-            if (netManager.isConnected) {
-              final leave =
-                  await showDialog<bool>(
-                    context: context,
-                    barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-                    builder: (context) => Dialog(
-                      backgroundColor: Colors.transparent,
-                      elevation: 0,
-                      child: Center(
-                        child: SingleChildScrollView(
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 400),
-                            child: GlassContainer(
-                              elevation: GlassElevation.high,
-                              borderColor: AppTheme.neonPink.withOpacity(0.35),
-                              borderRadius: 24, // rounded-xl (24px)
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    'Leave Match?',
-                                    style: AppTheme.headlineMd.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'This will disconnect the local network game session.',
-                                    style: AppTheme.bodyMd.copyWith(
-                                      color: AppTheme.textSecondary,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 24),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(false),
-                                        child: Text(
-                                          'Cancel',
-                                          style: AppTheme.bodyMd.copyWith(
-                                            color: AppTheme.textSecondary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      GlassButton(
-                                        isFullWidth: false,
-                                        color: AppTheme.neonPink,
-                                        label: const Text('Leave'),
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(true),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ) ??
-                  false;
-              if (leave) {
-                await netManager.stop();
-                if (context.mounted) Navigator.of(context).pop();
-              }
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-        title: Text(
-          widget.title,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            fontSize: 22,
-            letterSpacing: 2,
-            shadows: [const Shadow(color: AppTheme.neonCyan, blurRadius: 10)],
+      backgroundColor: c.background,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(57),
+        child: Container(
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(bottom: BorderSide(color: c.border, width: 1)),
           ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline, color: AppTheme.neonGreen),
-            onPressed: () => _showRules(context),
-          ),
-          if (widget.onReset != null)
-            IconButton(
-              icon: const Icon(Icons.refresh, color: AppTheme.neonCyan),
-              onPressed: _handleResetClick,
+          child: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            toolbarHeight: 56,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_rounded, color: c.bone, size: 20),
+              tooltip: 'Back',
+              onPressed: () async {
+                if (widget.isOnlineGame) {
+                  final leave = await _confirmLeave(
+                    title: 'Leave online match?',
+                    message: 'This ends your active online game session.',
+                  );
+                  if (leave) {
+                    await roomManager.leaveRoom();
+                    if (context.mounted) Navigator.of(context).pop();
+                  }
+                  return;
+                }
+                if (netManager.isConnected) {
+                  final leave = await _confirmLeave(
+                    title: 'Leave match?',
+                    message: 'This disconnects your local Wi-Fi session.',
+                  );
+                  if (leave) {
+                    await netManager.stop();
+                    if (context.mounted) Navigator.of(context).pop();
+                  }
+                } else {
+                  Navigator.of(context).pop();
+                }
+              },
             ),
-          ...?widget.actions,
-        ],
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.title.toUpperCase(),
+                  style: displayStyle(context, fontSize: 26, height: 1.0),
+                ),
+              ],
+            ),
+            centerTitle: false,
+            actions: [
+              if (themeCtrl != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Center(
+                    child: EditorialLightSwitch(
+                      isDark: themeCtrl.isDark,
+                      onToggle: themeCtrl.toggle,
+                    ),
+                  ),
+                ),
+              IconButton(
+                icon: Icon(Icons.help_outline_rounded, color: c.mutedText, size: 20),
+                tooltip: 'Rules',
+                onPressed: () => _showRules(context),
+              ),
+              if (widget.onReset != null)
+                IconButton(
+                  icon: Icon(Icons.refresh_rounded, color: c.bone, size: 20),
+                  tooltip: 'Reset',
+                  onPressed: _handleResetClick,
+                ),
+              ...?widget.actions,
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
       ),
       body: Stack(
         children: [
-          const LiquidGlassBackground(),
+          const PrecisionBackground(),
           SafeArea(
+            top: false,
             child: Column(
               children: [
-                // Network Indicator Bar
                 if (widget.isOnlineGame)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 6,
-                      horizontal: 16,
-                    ),
-                    color: AppTheme.neonViolet.withOpacity(0.15),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.public,
-                          size: 16,
-                          color: AppTheme.neonViolet,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Online — ${roomManager.role == OnlineRole.host ? "Host" : "Guest"}',
-                          style: const TextStyle(
-                            color: AppTheme.neonViolet,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                  _banner(
+                    c,
+                    icon: Icons.public_rounded,
+                    label:
+                        'Online · ${roomManager.role == OnlineRole.host ? 'Host' : 'Guest'}',
+                    color: c.info,
                   )
                 else if (netManager.isConnected)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 6,
-                      horizontal: 16,
-                    ),
-                    color: AppTheme.neonGreen.withOpacity(0.15),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.wifi,
-                          size: 16,
-                          color: AppTheme.neonGreen,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Connected as ${netManager.role == NetworkRole.host ? "Host" : "Client"}',
-                          style: const TextStyle(
-                            color: AppTheme.neonGreen,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  _banner(
+                    c,
+                    icon: Icons.wifi_rounded,
+                    label:
+                        'Local Wi-Fi · ${netManager.role == NetworkRole.host ? 'Host' : 'Client'}',
+                    color: c.success,
+                  ),
+
+                if (widget.statusWidget != null || widget.progressValue != null)
+                  Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: maxBoardWidth),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.statusWidget != null)
+                            Center(child: widget.statusWidget!),
+                          if (widget.progressValue != null) ...[
+                            if (widget.statusWidget != null)
+                              const SizedBox(height: 8),
+                            AppProgressBar(
+                              value: widget.progressValue,
+                              label: widget.progressLabel,
+                              trailingText: widget.progressTrailing,
+                              showPercent: widget.progressTrailing == null,
+                              color: widget.isWinner ? c.success : c.accent,
+                              height: 4,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
 
-                // Status area
-                if (widget.statusWidget != null)
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: widget.statusWidget!,
-                  ),
-
-                // Main game area
                 Expanded(
                   child: Center(
-                    child: ScrollConfiguration(
-                      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20.0,
-                          vertical: 16.0,
-                        ),
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 500),
-                          child: widget.child,
-                        ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Container(
+                        constraints: BoxConstraints(maxWidth: maxBoardWidth),
+                        child: widget.child,
                       ),
                     ),
                   ),
@@ -926,8 +601,8 @@ class _GameShellState extends State<GameShell> {
           ),
           WinOverlay(
             isVisible: _showWinOverlay,
-            title: widget.winTitle ?? 'CONGRATULATIONS!',
-            subtitle: widget.winSubtitle ?? 'YOU WON!',
+            title: widget.winTitle ?? 'Well played',
+            subtitle: widget.winSubtitle ?? 'Match complete',
             isOnlineOrNetworkGuest:
                 (widget.isOnlineGame && roomManager.role == OnlineRole.guest) ||
                 (_netManager.isConnected &&
@@ -939,66 +614,67 @@ class _GameShellState extends State<GameShell> {
     );
   }
 
+  Widget _banner(
+    GalleryColors c, {
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.border, width: 1)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(label, style: bodyStyle(context, fontSize: 12, color: c.mutedText)),
+        ],
+      ),
+    );
+  }
+
   void _showRules(BuildContext context) {
+    final c = galleryColors(context);
     showDialog(
       context: context,
-      barrierColor: const Color(0xFF1F1145).withOpacity(0.40),
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: GlassContainer(
-              elevation: GlassElevation.high,
-              borderColor: AppTheme.neonGreen.withOpacity(0.35),
-              borderRadius: 24, // rounded-xl (24px)
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.menu_book,
-                        color: AppTheme.neonGreen,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'How to Play: ${widget.title}',
-                          style: AppTheme.headlineMd.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+      barrierColor: c.modalBarrier,
+      builder: (dialogContext) => _dialogCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.menu_book_outlined, color: c.accent, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'How to play ${widget.title}',
+                    style: displayStyle(context, fontSize: 28),
                   ),
-                  const SizedBox(height: 16),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Text(
-                        widget.rules,
-                        style: AppTheme.bodyMd.copyWith(
-                          color: AppTheme.textSecondary,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  GlassButton(
-                    color: AppTheme.neonCyan,
-                    label: const Text('Got it!'),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(color: c.border, thickness: 1),
+            const SizedBox(height: 14),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Text(widget.rules, style: bodyStyle(context, height: 1.55)),
               ),
             ),
-          ),
+            const SizedBox(height: 20),
+            GlassButton(
+              isPrimary: true,
+              label: const Text('Got it'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
         ),
       ),
     );

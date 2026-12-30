@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/services/audio_service.dart';
-import 'glass_container.dart';
+import 'package:lazy_games/theme/app_theme.dart';
 
+/// High-contrast pill button inspired by Timeline Folio (`Start a project` / `Book a Call`).
 class GlassButton extends StatefulWidget {
   final Widget label;
   final Widget? icon;
@@ -17,10 +18,9 @@ class GlassButton extends StatefulWidget {
     required this.label,
     this.icon,
     this.onPressed,
-    required this.color,
+    this.color = AppTheme.accent,
     this.isFullWidth = true,
-    this.borderRadius =
-        24.0, // rounded-xl (24px) for controls in the design system
+    this.borderRadius = AppTheme.radiusPill,
     this.isPrimary = true,
     this.hasShimmer = false,
   });
@@ -29,187 +29,100 @@ class GlassButton extends StatefulWidget {
   State<GlassButton> createState() => _GlassButtonState();
 }
 
-class _GlassButtonState extends State<GlassButton>
-    with SingleTickerProviderStateMixin {
-  double _scale = 1.0;
-  late AnimationController _shimmerController;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    );
-    if (widget.hasShimmer) {
-      _shimmerController.repeat();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant GlassButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.hasShimmer != oldWidget.hasShimmer) {
-      if (widget.hasShimmer) {
-        _shimmerController.repeat();
-      } else {
-        _shimmerController.stop();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _shimmerController.dispose();
-    super.dispose();
-  }
-
-  void _handleTapDown(TapDownDetails details) {
-    if (widget.onPressed != null) {
-      AudioService.instance.buttonTap();
-      setState(() {
-        _scale = 0.95; // Juicy press feedback
-      });
-    }
-  }
-
-  void _handleTapUp(TapUpDetails details) {
-    if (widget.onPressed != null) {
-      setState(() {
-        _scale = 1.0;
-      });
-    }
-  }
-
-  void _handleTapCancel() {
-    if (widget.onPressed != null) {
-      setState(() {
-        _scale = 1.0;
-      });
-    }
-  }
+class _GlassButtonState extends State<GlassButton> {
+  bool _hovered = false;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final hasIcon = widget.icon != null;
-    final resolvedColor = widget.isPrimary ? Colors.white : widget.color;
+    final c = galleryColors(context);
+    final enabled = widget.onPressed != null;
+    final isDanger = widget.color == AppTheme.danger || widget.color == c.playerB;
+    final isMint = widget.color == c.accent && widget.color != c.playerB;
 
-    Widget buttonContent = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
-      children: [
-        if (hasIcon) ...[
-          IconTheme(
-            data: IconThemeData(color: resolvedColor, size: 20),
-            child: widget.icon!,
-          ),
-          const SizedBox(width: 8),
-        ],
-        DefaultTextStyle.merge(
-          style: TextStyle(
-            color: resolvedColor,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-            letterSpacing: 0.5,
-          ),
-          child: widget.label,
-        ),
-      ],
-    );
-
-    Widget container;
+    final Color bg;
+    final Color fg;
+    final Color border;
 
     if (widget.isPrimary) {
-      // Primary: Dynamic gradient based on theme color, 1px white border, medium elevation blur
-      container = GlassContainer(
-        borderRadius: widget.borderRadius,
-        borderWidth: 1.0,
-        borderColor: Colors.white.withOpacity(0.30),
-        elevation: GlassElevation.medium,
-        primaryColor: widget.color,
-        gradient: LinearGradient(
-          colors: [widget.color, widget.color.withOpacity(0.65)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        child: buttonContent,
-      );
+      if (isDanger) {
+        bg = c.playerB;
+        fg = const Color(0xFFFFFFFF);
+      } else if (isMint && widget.color != AppTheme.accent) {
+        bg = c.accent;
+        fg = const Color(0xFF141518);
+      } else {
+        bg = c.bone;
+        fg = c.boneInk;
+      }
+      border = bg;
     } else {
-      // Secondary/Ghost: No fill, 1.5px matching border, high-blur backdrop
-      container = GlassContainer(
-        borderRadius: widget.borderRadius,
-        borderWidth: 1.5,
-        borderColor: widget.color.withOpacity(0.40),
-        fillColor: Colors.white.withOpacity(0.02),
-        elevation: GlassElevation.high, // high-blur backdrop
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        child: buttonContent,
-      );
+      bg = _hovered || _pressed ? c.surfaceRaised : Colors.transparent;
+      fg = isDanger ? c.playerB : c.bone;
+      border = isDanger
+          ? c.playerB.withValues(alpha: 0.45)
+          : (_hovered ? c.bone.withValues(alpha: 0.45) : c.borderStrong);
     }
 
-    Widget buildContainer(Widget containerWidget) {
-      if (!widget.hasShimmer) return containerWidget;
-      return AnimatedBuilder(
-        animation: _shimmerController,
-        builder: (context, child) {
-          final double t = _shimmerController.value;
-          // Map t: sweep in the first 45%, pause for the rest of the cycle
-          final double progress;
-          if (t < 0.45) {
-            progress = t / 0.45;
-          } else {
-            progress = 1.0;
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) => enabled ? setState(() => _hovered = true) : null,
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTapDown: (_) {
+          if (enabled) {
+            AudioService.instance.buttonTap();
+            setState(() => _pressed = true);
           }
-          final double startX = -3.0 + 4.5 * progress;
-
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              containerWidget,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(widget.borderRadius),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment(startX, -1.0),
-                          end: Alignment(startX + 1.5, 1.0),
-                          colors: [
-                            Colors.white.withOpacity(0.0),
-                            Colors.white.withOpacity(0.12),
-                            Colors.white.withOpacity(0.24),
-                            Colors.white.withOpacity(0.12),
-                            Colors.white.withOpacity(0.0),
-                          ],
-                          stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
-                        ),
+        },
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onPressed,
+        child: AnimatedScale(
+          scale: _pressed ? 0.975 : 1.0,
+          duration: const Duration(milliseconds: 90),
+          curve: AppTheme.calmCurve,
+          child: AnimatedOpacity(
+            duration: AppTheme.motionFast,
+            opacity: enabled ? 1.0 : 0.4,
+            child: AnimatedContainer(
+              duration: AppTheme.motionFast,
+              width: widget.isFullWidth ? double.infinity : null,
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 20),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(widget.borderRadius),
+                border: Border.all(color: border, width: 1),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize:
+                    widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  if (widget.icon != null) ...[
+                    IconTheme(
+                      data: IconThemeData(color: fg, size: 17),
+                      child: widget.icon!,
+                    ),
+                    const SizedBox(width: 7),
+                  ],
+                  Flexible(
+                    child: DefaultTextStyle.merge(
+                      style: bodyStyle(
+                        context,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: widget.label,
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          );
-        },
-      );
-    }
-
-    final childContainer = buildContainer(container);
-
-    return GestureDetector(
-      onTapDown: _handleTapDown,
-      onTapUp: _handleTapUp,
-      onTapCancel: _handleTapCancel,
-      onTap: widget.onPressed,
-      child: AnimatedScale(
-        scale: _scale,
-        duration: const Duration(milliseconds: 80),
-        curve: Curves.easeOutCubic,
-        child: Opacity(
-          opacity: widget.onPressed == null ? 0.5 : 1.0,
-          child: childContainer,
+            ),
+          ),
         ),
       ),
     );

@@ -3,11 +3,10 @@ import 'package:lazy_games/providers/minesweeper_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/app_skeleton.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/lottie_loader.dart';
 import 'package:provider/provider.dart';
-
-import 'package:lazy_games/widgets/animated_neon_container.dart';
 
 class MinesweeperScreen extends StatefulWidget {
   const MinesweeperScreen({super.key});
@@ -19,7 +18,7 @@ class MinesweeperScreen extends StatefulWidget {
 class _MinesweeperScreenState extends State<MinesweeperScreen> {
   late NetworkManager _netManager;
   late MinesweeperProvider _provider;
-  bool _tapToFlag = false; // Mobile-friendly toggle
+  bool _tapToFlag = false;
   bool _netInitialized = false;
 
   @override
@@ -30,24 +29,18 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
       _netManager = Provider.of<NetworkManager>(context, listen: false);
       _provider = Provider.of<MinesweeperProvider>(context, listen: false);
       _netInitialized = true;
-
       _provider.setupGame();
 
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-      final isNetwork = args?['network'] ?? false;
-
-      if (isNetwork) {
+      if (args?['network'] == true) {
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == 'ms_setup') {
-            final flatGrid = List<int>.from(packet['data']['grid']);
-            _provider.setupNetworkBoard(flatGrid);
+            _provider.setupNetworkBoard(List<int>.from(packet['data']['grid']));
           } else if (packet['type'] == 'ms_reveal') {
-            final idx = packet['data']['index'] as int;
-            _provider.revealCell(idx);
+            _provider.revealCell(packet['data']['index'] as int);
           } else if (packet['type'] == 'ms_flag') {
-            final idx = packet['data']['index'] as int;
-            _provider.toggleFlag(idx);
+            _provider.toggleFlag(packet['data']['index'] as int);
           } else if (packet['type'] == 'ms_reset') {
             _provider.setupGame();
           }
@@ -58,26 +51,21 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
 
   void _onCellTap(int index) {
     if (_provider.isGameOver || _provider.isWon) return;
-
     if (_tapToFlag) {
       _provider.toggleFlag(index);
       if (_netManager.isConnected) {
         _netManager.sendMessage('ms_flag', {'index': index});
       }
     } else {
-      final wasFirstTap = !_provider.firstTapDone;
+      final wasFirst = !_provider.firstTapDone;
       _provider.revealCell(index);
-
-      // Sound feedback
       if (_provider.isGameOver) {
         AudioService.instance.mineExplode();
       } else {
         AudioService.instance.gameMove();
       }
-
       if (_netManager.isConnected) {
-        if (wasFirstTap) {
-          // Wait briefly for isolate board generation to complete, then sync it
+        if (wasFirst) {
           Future.delayed(const Duration(milliseconds: 100), () {
             if (!mounted) return;
             _netManager.sendMessage('ms_setup', {
@@ -97,206 +85,176 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
     super.dispose();
   }
 
-  void _onCellLongPress(int index) {
-    if (_provider.isGameOver || _provider.isWon) return;
-    _provider.toggleFlag(index);
-    if (_netManager.isConnected) {
-      _netManager.sendMessage('ms_flag', {'index': index});
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<MinesweeperProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
-
-    Widget statusWidget;
-    if (provider.isGameOver) {
-      statusWidget = AnimatedNeonContainer(
-        color: AppTheme.neonPink,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: const Text(
-          'BOOM! GAME OVER',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.white,
-          ),
-        ),
-      );
-    } else if (provider.isWon) {
-      statusWidget = AnimatedNeonContainer(
-        color: AppTheme.neonGreen,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        child: const Text(
-          'MINES CLEARED!',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.white,
-          ),
-        ),
-      );
-    } else {
-      statusWidget = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.flag, color: AppTheme.neonGreen, size: 20),
-          const SizedBox(width: 6),
-          Text(
-            'Flags: ${provider.flaggedCount} / ${provider.numMines}',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.white70,
-            ),
-          ),
-        ],
-      );
-    }
+    final totalSafe = (100 - provider.numMines).clamp(1, 100);
+    final safeCleared =
+        provider.grid.where((e) => e.isRevealed && !e.isMine).length;
 
     return GameShell(
       title: 'Minesweeper',
       rules:
-          'Tap a cell to reveal it. Numbers represent surrounding mines. Long press a cell (or toggle Flag Mode below) to flag suspected mines. Clear all safe cells to win.',
-      statusWidget: statusWidget,
+          'Tap to reveal safe cells. Numbers count neighboring mines. Long press or toggle Flag Mode to mark suspected mines.',
+      statusWidget: StatusBadge(
+        label: provider.isGameOver
+            ? 'Mine detonated'
+            : provider.isWon
+                ? 'Sector cleared'
+                : 'Flags ${provider.flaggedCount} / ${provider.numMines}',
+        dotColor: provider.isGameOver
+            ? c.playerB
+            : (provider.isWon ? c.success : c.bone),
+      ),
+      progressValue: provider.isLoading ? null : safeCleared / totalSafe,
+      progressLabel: provider.isLoading ? 'Generating field' : 'Safe cells',
+      progressTrailing: provider.isLoading ? null : '$safeCleared / $totalSafe',
       isWinner: provider.isWon,
-      winSubtitle: 'YOU CLEARED THE BOARD!',
+      winSubtitle: 'All safe sectors cleared.',
       onReset: () {
         provider.setupGame();
-        if (netManager.isConnected) {
-          netManager.sendMessage('ms_reset', {});
-        }
+        if (netManager.isConnected) netManager.sendMessage('ms_reset', {});
       },
       child: provider.isLoading
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(40.0),
-                child: LottieLoader(size: 220),
-              ),
-            )
+          ? const AppBoardSkeleton(crossAxisCount: 10, spacing: 1, showToolbar: true)
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 10x10 Grid
                 if (provider.grid.isNotEmpty)
                   AspectRatio(
                     aspectRatio: 1,
                     child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.white10),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
                       clipBehavior: Clip.antiAlias,
-                      child: GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 10,
-                              crossAxisSpacing: 1.5,
-                              mainAxisSpacing: 1.5,
-                            ),
-                        itemCount: 100,
-                        itemBuilder: (context, index) {
-                          final cell = provider.grid[index];
-                          return GestureDetector(
-                            onTap: () => _onCellTap(index),
-                            onLongPress: () => _onCellLongPress(index),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 150),
-                              decoration: _getCellDecoration(cell),
-                              alignment: Alignment.center,
-                              child: _buildCellContent(cell),
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                        border: Border.all(color: c.borderStrong, width: 1.2),
+                      ),
+                      child: Column(
+                        children: List.generate(10, (row) {
+                          return Expanded(
+                            child: Row(
+                              children: List.generate(10, (col) {
+                                final index = row * 10 + col;
+                                final cell = provider.grid[index];
+                                Color bg = c.surfaceRaised;
+                                if (cell.isRevealed) {
+                                  bg = cell.isMine ? c.playerB : c.background;
+                                } else if (cell.isFlagged) {
+                                  bg = c.bone;
+                                }
+
+                                return Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => _onCellTap(index),
+                                    onLongPress: () {
+                                      if (!provider.isGameOver && !provider.isWon) {
+                                        provider.toggleFlag(index);
+                                        if (netManager.isConnected) {
+                                          netManager.sendMessage('ms_flag', {'index': index});
+                                        }
+                                      }
+                                    },
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: bg,
+                                        border: Border(
+                                          left: col == 0
+                                              ? BorderSide.none
+                                              : BorderSide(color: c.border, width: 0.75),
+                                          top: row == 0
+                                              ? BorderSide.none
+                                              : BorderSide(color: c.border, width: 0.75),
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: _cellContent(c, cell),
+                                    ),
+                                  ),
+                                );
+                              }),
                             ),
                           );
-                        },
+                        }),
                       ),
                     ),
                   ),
-                const SizedBox(height: 20),
-
-                // Flag Mode Toggle for mobile convenience
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FilterChip(
-                      label: Row(
+                const SizedBox(height: 12),
+                Material(
+                  color: _tapToFlag ? c.playerB : c.surface,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                    onTap: () => setState(() => _tapToFlag = !_tapToFlag),
+                    child: Container(
+                      width: double.infinity,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                        border: Border.all(
+                          color: _tapToFlag ? c.playerB : c.borderStrong,
+                          width: 1,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.flag,
-                            size: 18,
-                            color: _tapToFlag
-                                ? AppTheme.neonGreen
-                                : AppTheme.textSecondary,
+                            _tapToFlag ? Icons.flag_rounded : Icons.flag_outlined,
+                            size: 16,
+                            color: _tapToFlag ? const Color(0xFFEDEAE3) : c.bone,
                           ),
-                          const SizedBox(width: 6),
-                          const Text('Flag Mode'),
+                          const SizedBox(width: 8),
+                          Text(
+                            _tapToFlag
+                                ? 'Flag mode active'
+                                : 'Tap to reveal · Switch to flag',
+                            style: bodyStyle(
+                              context,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _tapToFlag ? const Color(0xFFEDEAE3) : c.bone,
+                            ),
+                          ),
                         ],
                       ),
-                      selected: _tapToFlag,
-                      selectedColor: AppTheme.neonGreen.withOpacity(0.15),
-                      checkmarkColor: AppTheme.neonGreen,
-                      onSelected: (val) {
-                        setState(() {
-                          _tapToFlag = val;
-                        });
-                      },
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
     );
   }
 
-  BoxDecoration _getCellDecoration(MinesweeperCell cell) {
-    if (cell.isRevealed) {
-      if (cell.isMine) {
-        return const BoxDecoration(
-          color: AppTheme.neonPink,
-          borderRadius: BorderRadius.zero,
-        );
-      }
-      return BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
-        border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
-        borderRadius: BorderRadius.zero,
-      );
-    }
-
-    return BoxDecoration(
-      color: AppTheme.cardBackground,
-      border: Border.all(color: Colors.white.withOpacity(0.18), width: 0.5),
-    );
-  }
-
-  Widget _buildCellContent(MinesweeperCell cell) {
+  Widget _cellContent(GalleryColors c, MinesweeperCell cell) {
     if (!cell.isRevealed) {
       if (cell.isFlagged) {
-        return const Icon(Icons.flag, color: AppTheme.neonGreen, size: 18);
+        return Icon(Icons.flag_rounded, size: 13, color: c.playerB);
       }
       return const SizedBox.shrink();
     }
-
     if (cell.isMine) {
-      return const Icon(Icons.dangerous, color: Colors.white, size: 18);
+      return const Icon(Icons.close_rounded, size: 14, color: Color(0xFFEDEAE3));
     }
-
     if (cell.neighborMines > 0) {
-      Color numColor = AppTheme.neonCyan;
-      if (cell.neighborMines == 2) numColor = AppTheme.neonGreen;
-      if (cell.neighborMines == 3) numColor = AppTheme.neonPink;
-      if (cell.neighborMines >= 4) numColor = AppTheme.neonViolet;
-
+      Color nc = c.bone;
+      if (cell.neighborMines == 1) nc = c.info;
+      if (cell.neighborMines == 2) nc = c.success;
+      if (cell.neighborMines == 3) nc = c.warning;
+      if (cell.neighborMines >= 4) nc = c.playerB;
       return Text(
         '${cell.neighborMines}',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: numColor,
+        style: monoStyle(
+          context,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: nc,
         ),
       );
     }
-
     return const SizedBox.shrink();
   }
 }

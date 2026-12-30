@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:lazy_games/providers/tic_tac_toe_provider.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
+import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_shell.dart';
-import 'package:lazy_games/widgets/glass_container.dart';
+import 'package:provider/provider.dart';
 
 class TicTacToeScreen extends StatefulWidget {
   const TicTacToeScreen({super.key});
@@ -20,7 +20,6 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
   late TicTacToeProvider _provider;
   SupabaseRoomManager? _roomManager;
   bool _isOnline = false;
-
   bool _initialized = false;
 
   @override
@@ -38,20 +37,16 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
       final role = _netManager.role == NetworkRole.host ? 'host' : 'client';
 
       if (_isOnline) {
-        // ── Online (Supabase) path ──────────────────────────────────────
         _roomManager = Provider.of<SupabaseRoomManager>(context, listen: false);
-        final onlineRole = _roomManager!.role == OnlineRole.host
-            ? 'host'
-            : 'client';
+        final onlineRole =
+            _roomManager!.role == OnlineRole.host ? 'host' : 'client';
         _provider.setupGame(isNetwork: true, role: onlineRole);
         _roomManager!.addMessageListener(_handleOnlineMessage);
       } else if (isNetwork) {
-        // ── LAN path ───────────────────────────────────────────────────
         _provider.setupGame(isNetwork: isNetwork, role: role);
         _netManager.onMessageReceived = (packet) {
           if (packet['type'] == 'ttt_move') {
-            final idx = packet['data']['index'] as int;
-            _provider.handleNetworkMove(idx);
+            _provider.handleNetworkMove(packet['data']['index'] as int);
           } else if (packet['type'] == 'ttt_reset') {
             _provider.resetBoard();
           }
@@ -68,9 +63,10 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
       if (data['type'] == 'ttt_online_reset') {
         _provider.resetBoard();
       } else if (data.containsKey('board')) {
-        final board = (data['board'] as List).cast<String>();
-        final isXTurn = data['isXTurn'] as bool;
-        _provider.applyOnlineState(board: board, isXTurn: isXTurn);
+        _provider.applyOnlineState(
+          board: (data['board'] as List).cast<String>(),
+          isXTurn: data['isXTurn'] as bool,
+        );
       }
     }
   }
@@ -84,69 +80,45 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = galleryColors(context);
     final provider = Provider.of<TicTacToeProvider>(context);
     final netManager = Provider.of<NetworkManager>(context);
+    final moves = provider.board.where((e) => e.isNotEmpty).length;
 
-    // Dynamic Turn status text (glassmorphic styling)
-    Widget statusWidget;
+    String label;
+    Color dot = c.accent;
     if (provider.winner != null) {
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: provider.winner == 'Draw'
-            ? Colors.grey
-            : AppTheme.neonGreen,
-        borderRadius: 24, // rounded-xl (24px) for controls
-        child: Text(
-          provider.winner == 'Draw'
-              ? "MATCH DRAW!"
-              : "PLAYER ${provider.winner} WINS!",
-          style: AppTheme.headlineMd.copyWith(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-      );
+      label = provider.winner == 'Draw'
+          ? 'Match Draw'
+          : 'Player ${provider.winner} Wins';
+      dot = provider.winner == 'Draw' ? c.mutedText : c.success;
     } else {
-      final isMyTurn = provider.isMyTurn;
-      final currentSymbol = provider.isXTurn ? 'X' : 'O';
-      final label = provider.isNetworkGame
-          ? (isMyTurn
-                ? "YOUR TURN ($currentSymbol)"
-                : "OPPONENT'S TURN ($currentSymbol)")
-          : "TURN: PLAYER $currentSymbol";
-
-      statusWidget = GlassContainer(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        borderColor: provider.isXTurn
-            ? AppTheme.neonCyan.withOpacity(0.5)
-            : AppTheme.neonViolet.withOpacity(0.5),
-        borderRadius: 24, // rounded-xl (24px) for controls
-        child: Text(
-          label,
-          style: AppTheme.bodyLg.copyWith(fontWeight: FontWeight.bold),
-        ),
-      );
+      final sym = provider.isXTurn ? 'X' : 'O';
+      dot = provider.isXTurn ? c.playerA : c.playerB;
+      label = provider.isNetworkGame
+          ? (provider.isMyTurn ? 'Your Turn ($sym)' : 'Opponent ($sym)')
+          : 'Turn · Player $sym';
     }
 
     final isWinner =
         provider.winner != null &&
         provider.winner != 'Draw' &&
         (!provider.isNetworkGame || provider.winner == provider.mySymbol);
-    final winSubtitle = provider.isNetworkGame
-        ? 'YOU WON!'
-        : 'PLAYER ${provider.winner} WINS!';
 
     return GameShell(
       title: 'Tic Tac Toe',
       rules:
-          'Take turns placing X or O. Get 3 in a row horizontally, vertically, or diagonally to win. Play locally or sync moves with a friend over the local network.',
-      statusWidget: statusWidget,
+          'Take turns placing X (Bone) or O (Coral). Align three horizontally, vertically, or diagonally to win.',
+      statusWidget: StatusBadge(label: label, dotColor: dot),
+      progressValue: moves / 9,
+      progressLabel: 'Occupancy',
+      progressTrailing: '$moves / 9',
       isWinner: isWinner,
-      winSubtitle: winSubtitle,
+      winSubtitle: provider.isNetworkGame
+          ? 'You aligned three.'
+          : 'Player ${provider.winner} aligned three.',
       isOnlineGame: _isOnline,
-      isInProgress:
-          provider.winner == null &&
-          provider.board.any((cell) => cell.isNotEmpty),
+      isInProgress: provider.winner == null && moves > 0,
       onReset:
           (provider.isNetworkGame &&
               provider.mySymbol != 'X' &&
@@ -165,103 +137,86 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
         children: [
           if (provider.isNetworkGame) ...[
             Text(
-              "Your Symbol: ${provider.mySymbol}",
-              style: AppTheme.bodyMd.copyWith(
-                color: AppTheme.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
+              'Your mark: ${provider.mySymbol}',
+              style: bodyStyle(context, fontSize: 12.5, color: c.mutedText),
             ),
             const SizedBox(height: 12),
           ],
+          AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                border: Border.all(color: c.borderStrong, width: 1.2),
+              ),
+              child: Column(
+                children: List.generate(3, (row) {
+                  return Expanded(
+                    child: Row(
+                      children: List.generate(3, (col) {
+                        final index = row * 3 + col;
+                        final val = provider.board[index];
+                        final isWin = provider.winningLine.contains(index);
 
-          // 3x3 Grid Board wrapped in a large glass pane
-          GlassContainer(
-            padding: const EdgeInsets.all(16),
-            borderColor: Colors.white.withOpacity(0.08),
-            borderRadius: 16, // rounded-lg (16px) for base cards
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: 9,
-                itemBuilder: (context, index) {
-                  final val = provider.board[index];
-                  final isWinningCell = provider.winningLine.contains(index);
-
-                  Color cellBorderColor = Colors.white.withOpacity(0.08);
-                  if (isWinningCell) {
-                    cellBorderColor = AppTheme.neonGreen.withOpacity(0.8);
-                  } else if (val == 'X') {
-                    cellBorderColor = AppTheme.neonCyan.withOpacity(0.4);
-                  } else if (val == 'O') {
-                    cellBorderColor = AppTheme.neonViolet.withOpacity(0.4);
-                  }
-
-                  return GestureDetector(
-                    onTap: () {
-                      if (provider.isMyTurn &&
-                          provider.board[index] == '' &&
-                          provider.winner == null) {
-                        final success = provider.makeMove(index);
-                        if (success) {
-                          if (provider.winner == 'Draw') {
-                            AudioService.instance.draw();
-                          } else {
-                            AudioService.instance.gameMove();
-                          }
-                          if (_isOnline) {
-                            _roomManager?.sendGameState({
-                              'board': provider.board,
-                              'isXTurn': provider.isXTurn,
-                            });
-                          } else if (provider.isNetworkGame) {
-                            netManager.sendMessage('ttt_move', {
-                              'index': index,
-                            });
-                          }
-                        }
-                      }
-                    },
-                    child: GlassContainer(
-                      borderRadius: 16, // rounded-lg (16px) for cards
-                      borderWidth: 1.5,
-                      borderColor: cellBorderColor,
-                      fillColor: isWinningCell
-                          ? AppTheme.neonGreen.withOpacity(0.12)
-                          : val == 'X'
-                          ? AppTheme.neonCyan.withOpacity(0.04)
-                          : val == 'O'
-                          ? AppTheme.neonViolet.withOpacity(0.04)
-                          : Colors.white.withOpacity(0.02),
-                      boxShadow: isWinningCell
-                          ? [
-                              BoxShadow(
-                                color: AppTheme.neonGreen.withOpacity(0.25),
-                                blurRadius: 12,
-                              ),
-                            ]
-                          : [],
-                      child: Center(
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          transitionBuilder: (child, anim) =>
-                              ScaleTransition(scale: anim, child: child),
-                          child: val == ''
-                              ? const SizedBox.shrink()
-                              : CustomPaint(
-                                  size: const Size(54, 54),
-                                  painter: XOIconPainter(symbol: val),
+                        return Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              if (provider.isMyTurn &&
+                                  val == '' &&
+                                  provider.winner == null) {
+                                if (provider.makeMove(index)) {
+                                  if (provider.winner == 'Draw') {
+                                    AudioService.instance.draw();
+                                  } else {
+                                    AudioService.instance.gameMove();
+                                  }
+                                  if (_isOnline) {
+                                    _roomManager?.sendGameState({
+                                      'board': provider.board,
+                                      'isXTurn': provider.isXTurn,
+                                    });
+                                  } else if (provider.isNetworkGame) {
+                                    netManager.sendMessage('ttt_move', {
+                                      'index': index,
+                                    });
+                                  }
+                                }
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: AppTheme.motionFast,
+                              decoration: BoxDecoration(
+                                color: isWin ? c.bone : c.background,
+                                border: Border(
+                                  left: col == 0
+                                      ? BorderSide.none
+                                      : BorderSide(color: c.borderStrong, width: 1),
+                                  top: row == 0
+                                      ? BorderSide.none
+                                      : BorderSide(color: c.borderStrong, width: 1),
                                 ),
-                        ),
-                      ),
+                              ),
+                              alignment: Alignment.center,
+                              child: val == ''
+                                  ? const SizedBox.shrink()
+                                  : CustomPaint(
+                                      size: const Size(52, 52),
+                                      painter: _CrispXOPainter(
+                                        symbol: val,
+                                        color: isWin
+                                            ? c.boneInk
+                                            : (val == 'X' ? c.playerA : c.playerB),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        );
+                      }),
                     ),
                   );
-                },
+                }),
               ),
             ),
           ),
@@ -271,74 +226,40 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
   }
 }
 
-class XOIconPainter extends CustomPainter {
+class _CrispXOPainter extends CustomPainter {
   final String symbol;
-
-  XOIconPainter({required this.symbol});
+  final Color color;
+  const _CrispXOPainter({required this.symbol, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final p = Paint()
+      ..color = color
       ..strokeWidth = 6.0
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    final w = size.width;
-    final h = size.height;
-
     if (symbol == 'X') {
-      paint.color = AppTheme.neonCyan;
-
-      // Draw glow layers
       canvas.drawLine(
-        Offset(w * 0.15, h * 0.15),
-        Offset(w * 0.85, h * 0.85),
-        Paint()
-          ..color = AppTheme.neonCyan.withOpacity(0.35)
-          ..strokeWidth = 14
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        Offset(size.width * 0.18, size.height * 0.18),
+        Offset(size.width * 0.82, size.height * 0.82),
+        p,
       );
       canvas.drawLine(
-        Offset(w * 0.85, h * 0.15),
-        Offset(w * 0.15, h * 0.85),
-        Paint()
-          ..color = AppTheme.neonCyan.withOpacity(0.35)
-          ..strokeWidth = 14
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-      );
-
-      // Draw primary stroke
-      canvas.drawLine(
-        Offset(w * 0.15, h * 0.15),
-        Offset(w * 0.85, h * 0.85),
-        paint,
-      );
-      canvas.drawLine(
-        Offset(w * 0.85, h * 0.15),
-        Offset(w * 0.15, h * 0.85),
-        paint,
+        Offset(size.width * 0.82, size.height * 0.18),
+        Offset(size.width * 0.18, size.height * 0.82),
+        p,
       );
     } else {
-      paint.color = AppTheme.neonViolet;
-
-      // Draw glow layers
       canvas.drawCircle(
-        Offset(w / 2, h / 2),
-        w * 0.35,
-        Paint()
-          ..color = AppTheme.neonViolet.withOpacity(0.35)
-          ..strokeWidth = 14
-          ..style = PaintingStyle.stroke
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        Offset(size.width / 2, size.height / 2),
+        size.width * 0.34,
+        p,
       );
-
-      // Draw primary stroke
-      canvas.drawCircle(Offset(w / 2, h / 2), w * 0.35, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CrispXOPainter old) =>
+      old.symbol != symbol || old.color != color;
 }
