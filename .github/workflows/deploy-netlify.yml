@@ -1,0 +1,55 @@
+name: Deploy Web to Netlify
+
+on:
+  push:
+    branches:
+      - deploy-web
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-deploy-web
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build Flutter Web & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Netlify auth secret
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::error::Missing NETLIFY_AUTH_TOKEN repository secret. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Enable web & install dependencies
+        run: |
+          flutter --version
+          flutter config --enable-web --no-analytics
+          flutter pub get
+
+      - name: Build Flutter web release
+        run: flutter build web --release
+
+      - name: Deploy build/web to Netlify (production)
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID || '22520c7f-d03e-4149-9e67-3221ea9f9ff9' }}
+        run: |
+          npx --yes netlify-cli@latest deploy \
+            --prod \
+            --dir=build/web \
+            --site="$NETLIFY_SITE_ID" \
+            --message="Deploy ${GITHUB_SHA::7} from deploy-web"
