@@ -97,7 +97,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
     return GameShell(
       title: 'Sudoku',
       rules:
-          'Fill the 9x9 grid so every row, column, and 3x3 box contains the digits 1 to 9. Toggle Notes for pencil marks. Vermilion borders mark conflicts.',
+          'Fill the 9x9 grid so every row, column, and 3x3 box contains the digits 1 to 9. Toggle Notes for pencil marks. Coral highlights mark conflicts.',
       statusWidget: statusWidget,
       progressValue: provider.isLoading ? null : filledCount / 81,
       progressLabel: provider.isLoading ? 'Building grid' : 'Cells filled',
@@ -163,7 +163,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
 
                               Color bg = c.background;
                               if (hasConflict) {
-                                bg = c.accentSoft;
+                                bg = c.playerB.withValues(alpha: 0.20);
                               } else if (isSelected) {
                                 bg = c.bone;
                               } else if (isStarting) {
@@ -244,7 +244,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                   Icons.edit_outlined,
                                   size: 14,
                                   color: provider.isNoteMode
-                                      ? const Color(0xFFEDEAE3)
+                                      ? c.boneInk
                                       : c.bone,
                                 ),
                                 const SizedBox(width: 6),
@@ -255,7 +255,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                     color: provider.isNoteMode
-                                        ? const Color(0xFFEDEAE3)
+                                        ? c.boneInk
                                         : c.bone,
                                   ),
                                 ),
@@ -295,7 +295,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                 Icon(
                                   Icons.backspace_outlined,
                                   size: 14,
-                                  color: c.accent,
+                                  color: c.playerB,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -304,7 +304,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                     context,
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: c.accent,
+                                    color: c.playerB,
                                   ),
                                 ),
                               ],
@@ -389,7 +389,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
           fontSize: 15,
           fontWeight: isStarting ? FontWeight.w500 : FontWeight.w400,
           color: hasConflict
-              ? c.accent
+              ? c.playerB
               : isSelected
                   ? c.boneInk
                   : isStarting

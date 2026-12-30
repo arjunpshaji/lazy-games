@@ -94,7 +94,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
       dot = provider.winner == 'Draw' ? c.mutedText : c.success;
     } else {
       final sym = provider.isXTurn ? 'X' : 'O';
-      dot = provider.isXTurn ? c.playerA : c.accent;
+      dot = provider.isXTurn ? c.playerA : c.playerB;
       label = provider.isNetworkGame
           ? (provider.isMyTurn ? 'Your Turn ($sym)' : 'Opponent ($sym)')
           : 'Turn · Player $sym';
@@ -108,7 +108,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
     return GameShell(
       title: 'Tic Tac Toe',
       rules:
-          'Take turns placing X (Bone) or O (Vermilion). Align three horizontally, vertically, or diagonally to win.',
+          'Take turns placing X (Bone) or O (Coral). Align three horizontally, vertically, or diagonally to win.',
       statusWidget: StatusBadge(label: label, dotColor: dot),
       progressValue: moves / 9,
       progressLabel: 'Occupancy',
@@ -207,7 +207,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
                                         symbol: val,
                                         color: isWin
                                             ? c.boneInk
-                                            : (val == 'X' ? c.playerA : c.accent),
+                                            : (val == 'X' ? c.playerA : c.playerB),
                                       ),
                                     ),
                             ),

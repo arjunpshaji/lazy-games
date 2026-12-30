@@ -1,51 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Refined miniature board previews for all 13 games (Obsidian / Bone / Vermilion).
+/// Tactile miniature board previews for all 13 games (Tabletop Arcade Edition).
 class GameVisual extends StatelessWidget {
   final String gameId;
   final Color color;
   final double size;
+  final bool onPoster;
 
   const GameVisual({
     super.key,
     required this.gameId,
     this.color = AppTheme.accent,
     this.size = 64.0,
+    this.onPoster = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = galleryColors(context);
+    final effective = onPoster ? GalleryColors.obsidian : c;
     switch (gameId) {
       case 'tic_tac_toe':
-        return _buildTicTacToe(c);
+        return _buildTicTacToe(effective);
       case 'sudoku':
-        return _buildSudoku(c);
+        return _buildSudoku(effective);
       case '2048':
-        return _build2048(c);
+        return _build2048(effective);
       case 'memory_match':
-        return _buildMemoryMatch(c);
+        return _buildMemoryMatch(effective);
       case 'connect_four':
-        return _buildConnectFour(c);
+        return _buildConnectFour(effective);
       case 'minesweeper':
-        return _buildMinesweeper(c);
+        return _buildMinesweeper(effective);
       case 'word_search':
-        return _buildWordSearch(c);
+        return _buildWordSearch(effective);
       case 'sliding_puzzle':
-        return _buildSlidingPuzzle(c);
+        return _buildSlidingPuzzle(effective);
       case 'checkers':
-        return _buildCheckers(c);
+        return _buildCheckers(effective);
       case 'mini_sudoku':
-        return _buildMiniSudoku(c);
+        return _buildMiniSudoku(effective);
       case 'zip':
-        return _buildZip(c);
+        return _buildZip(effective);
       case 'tango':
-        return _buildTango(c);
+        return _buildTango(effective);
       case 'patchable':
-        return _buildPatchable(c);
+        return _buildPatchable(effective);
       default:
-        return Icon(Icons.grid_view_rounded, color: c.bone, size: size * 0.5);
+        return Icon(Icons.grid_view_rounded, color: effective.bone, size: size * 0.5);
     }
   }
 
@@ -55,9 +58,14 @@ class GameVisual extends StatelessWidget {
       height: size,
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        color: c.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.borderStrong, width: 1),
+        color: onPoster
+            ? const Color(0x38000000)
+            : c.background,
+        borderRadius: BorderRadius.circular(size * 0.19),
+        border: Border.all(
+          color: onPoster ? const Color(0x3DFFFFFF) : c.borderStrong,
+          width: 1,
+        ),
       ),
       child: child,
     );
@@ -108,26 +116,30 @@ class GameVisual extends StatelessWidget {
   }
 
   Widget _buildSudoku(GalleryColors c) {
+    final fs = (size * 0.21).clamp(7.0, 14.0);
     return _plate(
       c,
-      padding: 5,
+      padding: size < 44 ? 4 : 5,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Text('5', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, fontWeight: FontWeight.w500, color: c.accent)),
-              Text('3', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, color: c.bone)),
-            ],
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Text('5', style: TextStyle(fontFamily: 'MartianMono', fontSize: fs, height: 1.0, fontWeight: FontWeight.w500, color: c.accent)),
+                Text('3', style: TextStyle(fontFamily: 'MartianMono', fontSize: fs, height: 1.0, color: c.bone)),
+              ],
+            ),
           ),
           Container(height: 1, color: c.border),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Text('9', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, color: c.mutedText)),
-              Text('7', style: TextStyle(fontFamily: 'MartianMono', fontSize: 12, fontWeight: FontWeight.w500, color: c.bone)),
-            ],
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Text('9', style: TextStyle(fontFamily: 'MartianMono', fontSize: fs, height: 1.0, color: c.mutedText)),
+                Text('7', style: TextStyle(fontFamily: 'MartianMono', fontSize: fs, height: 1.0, fontWeight: FontWeight.w500, color: c.bone)),
+              ],
+            ),
           ),
         ],
       ),
@@ -137,29 +149,30 @@ class GameVisual extends StatelessWidget {
   Widget _build2048(GalleryColors c) {
     return _plate(
       c,
-      padding: 5,
+      padding: size < 44 ? 4 : 5,
       child: GridView.count(
         crossAxisCount: 2,
-        mainAxisSpacing: 3,
-        crossAxisSpacing: 3,
+        mainAxisSpacing: 2.5,
+        crossAxisSpacing: 2.5,
         physics: const NeverScrollableScrollPhysics(),
         children: [
           _tile(c, '2', c.surface, c.mutedText),
           _tile(c, '4', c.surfaceRaised, c.bone),
           _tile(c, '8', c.bone, c.boneInk),
-          _tile(c, '16', c.accent, const Color(0xFFEDEAE3)),
+          _tile(c, '16', c.accent, const Color(0xFF0E1612)),
         ],
       ),
     );
   }
 
   Widget _tile(GalleryColors c, String label, Color bg, Color fg) {
+    final fs = (size * 0.16).clamp(6.0, 11.0);
     return Container(
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3.5)),
       alignment: Alignment.center,
       child: Text(
         label,
-        style: TextStyle(fontFamily: 'MartianMono', fontSize: 9, fontWeight: FontWeight.w500, color: fg),
+        style: TextStyle(fontFamily: 'MartianMono', fontSize: fs, height: 1.0, fontWeight: FontWeight.w500, color: fg),
       ),
     );
   }
@@ -225,7 +238,7 @@ class GameVisual extends StatelessWidget {
                 height: size * 0.2,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isA ? c.playerA : (isB ? c.accent : Colors.transparent),
+                  color: isA ? c.playerA : (isB ? c.playerB : Colors.transparent),
                   border: Border.all(
                     color: (isA || isB) ? Colors.transparent : c.borderStrong,
                     width: 1,
@@ -253,7 +266,7 @@ class GameVisual extends StatelessWidget {
           _ms(c, '', c.bone, true, false),
           _ms(c, '2', c.bone, false, false),
           _ms(c, '', c.bone, false, false),
-          _ms(c, '', c.accent, false, true),
+          _ms(c, '', c.playerB, false, true),
           _ms(c, '1', c.mutedText, false, false),
           _ms(c, '', c.bone, true, false),
           _ms(c, '1', c.mutedText, false, false),
@@ -266,12 +279,12 @@ class GameVisual extends StatelessWidget {
   Widget _ms(GalleryColors c, String t, Color fg, bool covered, bool flag) {
     return Container(
       decoration: BoxDecoration(
-        color: flag ? c.accent : (covered ? c.surfaceRaised : c.background),
+        color: flag ? c.playerB : (covered ? c.surfaceRaised : c.background),
         borderRadius: BorderRadius.circular(3),
       ),
       alignment: Alignment.center,
       child: flag
-          ? const Icon(Icons.flag_rounded, size: 9, color: Color(0xFFEDEAE3))
+          ? const Icon(Icons.flag_rounded, size: 9, color: Color(0xFFFFFFFF))
           : Text(t, style: TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: fg)),
     );
   }
@@ -300,7 +313,7 @@ class GameVisual extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: ['W', 'O', 'R', 'D']
-                    .map((l) => Text(l, style: const TextStyle(fontFamily: 'MartianMono', fontSize: 8.5, color: Color(0xFFEDEAE3))))
+                    .map((l) => Text(l, style: TextStyle(fontFamily: 'MartianMono', fontSize: (size * 0.14).clamp(5.5, 9.0), color: const Color(0xFF0E1612))))
                     .toList(),
               ),
               Row(
@@ -383,7 +396,7 @@ class GameVisual extends StatelessWidget {
                           ? Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isP1 ? c.accent : c.playerA,
+                                color: isP1 ? c.playerB : c.playerA,
                               ),
                             )
                           : null,
@@ -461,9 +474,9 @@ class GameVisual extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              isSun ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
-              size: 8.5,
-              color: isSun ? c.accent : c.bone,
+              isSun ? Icons.wb_sunny_rounded : Icons.dark_mode_rounded,
+              size: (size * 0.145).clamp(5.5, 11.0),
+              color: isSun ? c.warning : c.bone,
             ),
           );
         },

@@ -86,7 +86,7 @@ class _TangoScreenState extends State<TangoScreen> {
 
                         Color bg = c.background;
                         if (hasError) {
-                          bg = c.accentSoft;
+                          bg = c.playerB.withValues(alpha: 0.20);
                         } else if (isGiven) {
                           bg = c.surfaceRaised;
                         }
@@ -126,7 +126,7 @@ class _TangoScreenState extends State<TangoScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.wb_sunny_rounded, size: 15, color: c.accent),
+              Icon(Icons.wb_sunny_rounded, size: 15, color: c.warning),
               const SizedBox(width: 6),
               Text(
                 'Sun',
@@ -149,13 +149,13 @@ class _TangoScreenState extends State<TangoScreen> {
   Widget _glyph(GalleryColors c, int val, bool hasError, int n) {
     final s = n <= 4 ? 28.0 : 21.0;
     if (val == tangoSun) {
-      return Icon(Icons.wb_sunny_rounded, size: s, color: c.accent);
+      return Icon(Icons.wb_sunny_rounded, size: s, color: hasError ? c.playerB : c.warning);
     }
     if (val == tangoMoon) {
       return Icon(
         Icons.dark_mode_rounded,
         size: s - 2,
-        color: hasError ? c.accent : c.bone,
+        color: hasError ? c.playerB : c.bone,
       );
     }
     return const SizedBox.shrink();

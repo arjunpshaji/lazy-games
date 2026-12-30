@@ -1,30 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// Semantic color tokens inspired by the portfolio's Obsidian / Warm Bone /
-/// Cinema Vermilion palette — adapted for a modern, tactile games app.
-/// Supports seamless live switching between Obsidian Dark and Warm Bone Light.
+/// Semantic color tokens for Lazy Games — Tabletop Arcade Edition.
+/// Deep warm charcoal cabinet canvas, tactile matte board-game cover colors,
+/// brass-amber highlights, and crisp archival paper light mode. Zero neon.
 @immutable
 class GalleryColors extends ThemeExtension<GalleryColors> {
   final Color background;
   final Color surface;
   final Color surfaceRaised;
-  final Color bone;
-  final Color boneInk;
+  final Color bone; // Primary high-contrast ink / pill fill
+  final Color boneInk; // Ink rendered on top of `bone`
   final Color bodyText;
   final Color mutedText;
   final Color border;
   final Color borderStrong;
   final Color borderOnBone;
-  final Color accent; // Cinema vermilion
+  final Color accent; // Brass-amber token accent
   final Color accentSoft;
-  final Color success; // Print sage
+  final Color success; // Matte tabletop sage
   final Color successSoft;
-  final Color warning; // Print ochre
+  final Color warning; // Warm ochre
   final Color warningSoft;
-  final Color info; // Print slate steel
+  final Color info; // Slate cobalt
   final Color infoSoft;
-  final Color playerA;
-  final Color playerB;
+  final Color playerA; // Chalk white / charcoal ink
+  final Color playerB; // Arcade terracotta-coral
   final Color modalBarrier;
 
   const GalleryColors({
@@ -51,52 +51,54 @@ class GalleryColors extends ThemeExtension<GalleryColors> {
     required this.modalBarrier,
   });
 
+  /// Dark mode: Warm Charcoal Arcade Cabinet + Brass-Amber
   static const GalleryColors obsidian = GalleryColors(
-    background: Color(0xFF0E0E0E),
-    surface: Color(0xFF161614),
-    surfaceRaised: Color(0xFF1F1F1C),
-    bone: Color(0xFFEDEAE3),
-    boneInk: Color(0xFF0E0E0E),
-    bodyText: Color(0xFFD6D2C9),
-    mutedText: Color(0xFF96958F),
-    border: Color(0x1CEDEAE3), // 11% crisp subtle edge
-    borderStrong: Color(0x42EDEAE3), // 26% hover/active edge
-    borderOnBone: Color(0x240E0E0E),
-    accent: Color(0xFFD9381E), // Cinema vermilion
-    accentSoft: Color(0x20D9381E),
-    success: Color(0xFF5F9E78),
-    successSoft: Color(0x205F9E78),
-    warning: Color(0xFFC9953B),
-    warningSoft: Color(0x20C9953B),
-    info: Color(0xFF6B8BA4),
-    infoSoft: Color(0x206B8BA4),
-    playerA: Color(0xFFEDEAE3),
-    playerB: Color(0xFFD9381E),
-    modalBarrier: Color(0xC2090908),
+    background: Color(0xFF101114),
+    surface: Color(0xFF181A1F),
+    surfaceRaised: Color(0xFF22252C),
+    bone: Color(0xFFF5F3EE),
+    boneInk: Color(0xFF121316),
+    bodyText: Color(0xFFD7DAE0),
+    mutedText: Color(0xFF969BA8),
+    border: Color(0x16F5F3EE),
+    borderStrong: Color(0x32F5F3EE),
+    borderOnBone: Color(0x22121316),
+    accent: Color(0xFFE8B04B), // Brass arcade token
+    accentSoft: Color(0x24E8B04B),
+    success: Color(0xFF4DA674),
+    successSoft: Color(0x224DA674),
+    warning: Color(0xFFE59D42),
+    warningSoft: Color(0x22E59D42),
+    info: Color(0xFF5E8FB8),
+    infoSoft: Color(0x225E8FB8),
+    playerA: Color(0xFFF5F3EE),
+    playerB: Color(0xFFD9574A), // Terracotta coral
+    modalBarrier: Color(0xC608090C),
   );
 
+  /// Light mode: Warm Archival Paper-Stone + Deep Brass
   static const GalleryColors boneLight = GalleryColors(
-    background: Color(0xFFEDEAE3),
-    surface: Color(0xFFF6F4EF),
-    surfaceRaised: Color(0xFFE2DFD6),
-    bone: Color(0xFF121211),
-    boneInk: Color(0xFFF6F4EF),
-    bodyText: Color(0xFF2B2A26),
-    mutedText: Color(0xFF63615B),
-    border: Color(0x1A0E0E0E), // 10% warm stone edge
-    borderStrong: Color(0x420E0E0E),
-    borderOnBone: Color(0x24EDEAE3),
-    accent: Color(0xFFC43018),
-    accentSoft: Color(0x18C43018),
-    success: Color(0xFF2F6F4E),
-    successSoft: Color(0x182F6F4E),
-    warning: Color(0xFF9A6A1F),
-    warningSoft: Color(0x189A6A1F),
-    info: Color(0xFF3E607A),
-    infoSoft: Color(0x183E607A),
-    playerA: Color(0xFF121211),
-    playerB: Color(0xFFC43018),
-    modalBarrier: Color(0xA60E0E0E),
+    background: Color(0xFFF4F2EC),
+    surface: Color(0xFFFFFFFF),
+    surfaceRaised: Color(0xFFEAE6DC),
+    bone: Color(0xFF141518),
+    boneInk: Color(0xFFF8F6F1),
+    bodyText: Color(0xFF2E3138),
+    mutedText: Color(0xFF5F6470),
+    border: Color(0x19141518),
+    borderStrong: Color(0x36141518),
+    borderOnBone: Color(0x24FFFFFF),
+    accent: Color(0xFFB87A14), // Deep brass
+    accentSoft: Color(0x1CB87A14),
+    success: Color(0xFF28734A),
+    successSoft: Color(0x1A28734A),
+    warning: Color(0xFFA66817),
+    warningSoft: Color(0x1AA66817),
+    info: Color(0xFF2F5E85),
+    infoSoft: Color(0x1A2F5E85),
+    playerA: Color(0xFF141518),
+    playerB: Color(0xFFC23E32),
+    modalBarrier: Color(0x9A101114),
   );
 
   @override
@@ -200,10 +202,44 @@ GalleryColors galleryColors(BuildContext context) {
   return Theme.of(context).extension<GalleryColors>() ?? GalleryColors.obsidian;
 }
 
-/// Display voice: Sofia Sans Extra Condensed (punchy app headlines & titles).
+/// Signature matte tabletop box cover color per game — rich & tactile, zero neon.
+Color gameCoverColor(String gameId) {
+  switch (gameId) {
+    case 'sudoku':
+      return const Color(0xFF295645); // Forest sage
+    case 'mini_sudoku':
+      return const Color(0xFF3A6B5C); // Moss teal
+    case 'tic_tac_toe':
+      return const Color(0xFFA94335); // Terracotta clay
+    case '2048':
+      return const Color(0xFFB87B22); // Warm ochre-amber
+    case 'connect_four':
+      return const Color(0xFF2A4E73); // Cobalt slate
+    case 'memory_match':
+      return const Color(0xFF683F5E); // Plum dusk
+    case 'minesweeper':
+      return const Color(0xFF3F4842); // Graphite olive
+    case 'word_search':
+      return const Color(0xFF235D66); // Teal ink
+    case 'sliding_puzzle':
+      return const Color(0xFF8F4B2F); // Burnt sienna
+    case 'checkers':
+      return const Color(0xFF4F382D); // Walnut espresso
+    case 'zip':
+      return const Color(0xFF37406E); // Deep indigo-slate
+    case 'tango':
+      return const Color(0xFF845B1E); // Bronze-gold
+    case 'patchable':
+      return const Color(0xFF315759); // Pine slate
+    default:
+      return const Color(0xFF333742);
+  }
+}
+
+/// Display voice: Punchy Sofia Sans Extra Condensed for arcade titles & posters.
 TextStyle displayStyle(
   BuildContext context, {
-  double fontSize = 32,
+  double fontSize = 30,
   Color? color,
   double height = 0.96,
   double letterSpacing = 0.1,
@@ -272,44 +308,44 @@ TextStyle monoStyle(
 }
 
 class AppTheme {
-  static const Color obsidianCanvas = Color(0xFF0E0E0E);
-  static const Color graphitePanel = Color(0xFF161614);
-  static const Color anodizedCard = Color(0xFF161614);
-  static const Color elevatedSlate = Color(0xFF1F1F1C);
-  static const Color skeletonHighlight = Color(0xFF262622);
+  static const Color obsidianCanvas = Color(0xFF101114);
+  static const Color graphitePanel = Color(0xFF181A1F);
+  static const Color anodizedCard = Color(0xFF181A1F);
+  static const Color elevatedSlate = Color(0xFF22252C);
+  static const Color skeletonHighlight = Color(0xFF2C3039);
 
-  static const Color borderHairline = Color(0x1CEDEAE3);
-  static const Color borderStrong = Color(0x42EDEAE3);
-  static const Color modalBarrier = Color(0xC2090908);
+  static const Color borderHairline = Color(0x16F5F3EE);
+  static const Color borderStrong = Color(0x32F5F3EE);
+  static const Color modalBarrier = Color(0xC608090C);
 
-  static const Color textPrimary = Color(0xFFEDEAE3);
-  static const Color textSecondary = Color(0xFFD6D2C9);
-  static const Color textMuted = Color(0xFF96958F);
+  static const Color textPrimary = Color(0xFFF5F3EE);
+  static const Color textSecondary = Color(0xFFD7DAE0);
+  static const Color textMuted = Color(0xFF969BA8);
 
-  static const Color accent = Color(0xFFD9381E);
-  static const Color accentSoft = Color(0x20D9381E);
+  static const Color accent = Color(0xFFE8B04B);
+  static const Color accentSoft = Color(0x24E8B04B);
 
-  static const Color success = Color(0xFF5F9E78);
-  static const Color successSoft = Color(0x205F9E78);
-  static const Color danger = Color(0xFFD9381E);
-  static const Color dangerSoft = Color(0x20D9381E);
-  static const Color warning = Color(0xFFC9953B);
-  static const Color warningSoft = Color(0x20C9953B);
-  static const Color info = Color(0xFF6B8BA4);
-  static const Color infoSoft = Color(0x206B8BA4);
+  static const Color success = Color(0xFF4DA674);
+  static const Color successSoft = Color(0x224DA674);
+  static const Color danger = Color(0xFFD9574A);
+  static const Color dangerSoft = Color(0x22D9574A);
+  static const Color warning = Color(0xFFE59D42);
+  static const Color warningSoft = Color(0x22E59D42);
+  static const Color info = Color(0xFF5E8FB8);
+  static const Color infoSoft = Color(0x225E8FB8);
 
-  static const Color playerA = Color(0xFFEDEAE3);
-  static const Color playerB = Color(0xFFD9381E);
+  static const Color playerA = Color(0xFFF5F3EE);
+  static const Color playerB = Color(0xFFD9574A);
 
   static const List<Color> piecePalette = [
-    Color(0xFFD9381E),
-    Color(0xFF5F9E78),
-    Color(0xFFC9953B),
-    Color(0xFF6B8BA4),
-    Color(0xFF9B6B5C),
-    Color(0xFF7D8C78),
-    Color(0xFF8B7391),
-    Color(0xFF96958F),
+    Color(0xFFE8B04B),
+    Color(0xFFD9574A),
+    Color(0xFF4DA674),
+    Color(0xFF5E8FB8),
+    Color(0xFF9B6E90),
+    Color(0xFF7CA47F),
+    Color(0xFFC98259),
+    Color(0xFF969BA8),
   ];
 
   // Legacy aliases
@@ -321,13 +357,14 @@ class AppTheme {
   static const Color neonOrange = warning;
   static const Color neonPink = danger;
 
-  // Refined modern app radii (balanced — neither brutalist 0px nor bubbly pills)
+  // Tabletop Arcade tactile radii
   static const double radiusXs = 4.0;
-  static const double radiusSm = 6.0;
-  static const double radiusChip = 8.0;
-  static const double radiusControl = 10.0;
-  static const double radiusCard = 12.0;
-  static const double radiusSheet = 16.0;
+  static const double radiusSm = 8.0;
+  static const double radiusChip = 10.0;
+  static const double radiusControl = 12.0;
+  static const double radiusCard = 16.0;
+  static const double radiusSheet = 20.0;
+  static const double radiusPill = 999.0;
 
   static const double spaceXs = 4.0;
   static const double spaceSm = 8.0;

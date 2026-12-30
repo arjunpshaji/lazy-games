@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Compact dark/light polarity switch inspired by the portfolio theme colors.
+/// Pill light/dark mode switch matching the Timeline Folio minimal aesthetic.
 class EditorialLightSwitch extends StatelessWidget {
   final bool isDark;
   final VoidCallback onToggle;
@@ -26,14 +26,14 @@ class EditorialLightSwitch extends StatelessWidget {
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: c.surfaceRaised,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
             border: Border.all(color: c.borderStrong, width: 1),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -51,7 +51,7 @@ class EditorialLightSwitch extends StatelessWidget {
                   height: 20,
                   decoration: BoxDecoration(
                     color: c.bone,
-                    borderRadius: BorderRadius.circular(5),
+                    shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
@@ -69,7 +69,7 @@ class EditorialLightSwitch extends StatelessWidget {
   }
 }
 
-/// Clean subtle status chip used above active game boards.
+/// Clean subtle status pill used above active game boards.
 class StatusBadge extends StatelessWidget {
   final String label;
   final Color? dotColor;
@@ -80,10 +80,10 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = galleryColors(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
         border: Border.all(color: c.border, width: 1),
       ),
       child: Row(
@@ -113,7 +113,7 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Clean segmented difficulty selector (`Easy` / `Medium` / `Hard`).
+/// Clean pill-rail segmented difficulty selector (`Easy` / `Medium` / `Hard`).
 class SegmentedDifficultyBar extends StatelessWidget {
   final List<String> options;
   final String selected;
@@ -133,7 +133,7 @@ class SegmentedDifficultyBar extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
         border: Border.all(color: c.border, width: 1),
       ),
       child: Row(
@@ -145,10 +145,10 @@ class SegmentedDifficultyBar extends StatelessWidget {
             child: AnimatedContainer(
               duration: AppTheme.motionFast,
               curve: AppTheme.calmCurve,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
               decoration: BoxDecoration(
                 color: active ? c.bone : Colors.transparent,
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
               ),
               child: Text(
                 opt,

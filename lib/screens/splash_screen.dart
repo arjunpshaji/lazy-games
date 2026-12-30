@@ -80,18 +80,18 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 300),
+                    constraints: const BoxConstraints(maxWidth: 320),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Minimal 3x3 tile mark
+                        // Minimal 3x3 arcade emblem
                         Container(
-                          width: 64,
-                          height: 64,
+                          width: 68,
+                          height: 68,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius: BorderRadius.circular(16),
+                            color: const Color(0xFF295645),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(color: c.borderStrong, width: 1),
                           ),
                           child: Column(
@@ -103,15 +103,15 @@ class _SplashScreenState extends State<SplashScreen>
                                   final isAccent = row == 1 && col == 1;
                                   final isDim = (row + col).isOdd;
                                   return Container(
-                                    width: 9,
-                                    height: 9,
+                                    width: 10,
+                                    height: 10,
                                     decoration: BoxDecoration(
                                       color: isAccent
                                           ? c.accent
                                           : isDim
-                                              ? c.borderStrong
-                                              : c.bone,
-                                      borderRadius: BorderRadius.circular(2.5),
+                                              ? const Color(0x45FFFFFF)
+                                              : const Color(0xFFF5F3EE),
+                                      borderRadius: BorderRadius.circular(3),
                                     ),
                                   );
                                 }),
@@ -122,11 +122,11 @@ class _SplashScreenState extends State<SplashScreen>
                         const SizedBox(height: 22),
                         Text(
                           'LAZY GAMES',
-                          style: displayStyle(context, fontSize: 44),
+                          style: displayStyle(context, fontSize: 44, letterSpacing: 0.3),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '13 mind & board games',
+                          'Tabletop & puzzle arcade',
                           style: bodyStyle(context, color: c.mutedText),
                         ),
                         const SizedBox(height: 36),

@@ -176,10 +176,10 @@ class _PatchableScreenState extends State<PatchableScreen> {
                                     final pc = piece != null
                                         ? AppTheme.piecePalette[
                                             piece.colorIndex % AppTheme.piecePalette.length]
-                                        : c.accent;
+                                        : c.playerB;
                                     bg = _hoverValid
                                         ? pc.withValues(alpha: 0.55)
-                                        : c.accentSoft;
+                                        : c.playerB.withValues(alpha: 0.22);
                                   } else if (colorIdx >= 0) {
                                     bg = AppTheme.piecePalette[
                                         colorIdx % AppTheme.piecePalette.length];

@@ -39,7 +39,7 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
     return GameShell(
       title: 'Mini Zudoku',
       rules:
-          'Fill the 4x4 grid so every row, column, and 2x2 box contains 1 to 4. Toggle Notes for pencil marks. Vermilion highlights conflicts.',
+          'Fill the 4x4 grid so every row, column, and 2x2 box contains 1 to 4. Toggle Notes for pencil marks. Coral highlights conflicts.',
       statusWidget: StatusBadge(
         label: provider.isLoading
             ? 'Generating 4×4 grid'
@@ -97,7 +97,7 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
 
                               Color bg = c.background;
                               if (hasConflict) {
-                                bg = c.accentSoft;
+                                bg = c.playerB.withValues(alpha: 0.20);
                               } else if (isSelected) {
                                 bg = c.bone;
                               } else if (isStarting) {
@@ -173,7 +173,7 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                                 color: provider.isNoteMode
-                                    ? const Color(0xFFEDEAE3)
+                                    ? c.boneInk
                                     : c.bone,
                               ),
                             ),
@@ -203,7 +203,7 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
                                 context,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: c.accent,
+                                color: c.playerB,
                               ),
                             ),
                           ),
@@ -271,7 +271,7 @@ class _MiniSudokuScreenState extends State<MiniSudokuScreen> {
           fontSize: 26,
           fontWeight: isStarting ? FontWeight.w500 : FontWeight.w400,
           color: hasConflict
-              ? c.accent
+              ? c.playerB
               : isSelected
                   ? c.boneInk
                   : isStarting

@@ -211,7 +211,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                                 Color fg = c.bodyText;
                                 if (isSel) {
                                   bg = c.accent;
-                                  fg = const Color(0xFFEDEAE3);
+                                  fg = const Color(0xFF0E1612);
                                 } else if (isHit) {
                                   final hc = provider.highlightedCells[index]!;
                                   bg = hc.withValues(alpha: 0.24);

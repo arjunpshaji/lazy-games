@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Modern tactile game button using the portfolio palette with soft 10px corners.
+/// High-contrast pill button inspired by Timeline Folio (`Start a project` / `Book a Call`).
 class GlassButton extends StatefulWidget {
   final Widget label;
   final Widget? icon;
@@ -20,7 +20,7 @@ class GlassButton extends StatefulWidget {
     this.onPressed,
     this.color = AppTheme.accent,
     this.isFullWidth = true,
-    this.borderRadius = AppTheme.radiusControl,
+    this.borderRadius = AppTheme.radiusPill,
     this.isPrimary = true,
     this.hasShimmer = false,
   });
@@ -37,20 +37,31 @@ class _GlassButtonState extends State<GlassButton> {
   Widget build(BuildContext context) {
     final c = galleryColors(context);
     final enabled = widget.onPressed != null;
-    final isAccent = widget.color == AppTheme.danger || widget.color == c.accent;
+    final isDanger = widget.color == AppTheme.danger || widget.color == c.playerB;
+    final isMint = widget.color == c.accent && widget.color != c.playerB;
 
     final Color bg;
     final Color fg;
     final Color border;
 
     if (widget.isPrimary) {
-      bg = isAccent ? c.accent : c.bone;
-      fg = isAccent ? const Color(0xFFEDEAE3) : c.boneInk;
+      if (isDanger) {
+        bg = c.playerB;
+        fg = const Color(0xFFFFFFFF);
+      } else if (isMint && widget.color != AppTheme.accent) {
+        bg = c.accent;
+        fg = const Color(0xFF141518);
+      } else {
+        bg = c.bone;
+        fg = c.boneInk;
+      }
       border = bg;
     } else {
       bg = _hovered || _pressed ? c.surfaceRaised : Colors.transparent;
-      fg = isAccent ? c.accent : c.bone;
-      border = isAccent ? c.accent.withValues(alpha: 0.45) : c.borderStrong;
+      fg = isDanger ? c.playerB : c.bone;
+      border = isDanger
+          ? c.playerB.withValues(alpha: 0.45)
+          : (_hovered ? c.bone.withValues(alpha: 0.45) : c.borderStrong);
     }
 
     return MouseRegion(
@@ -68,7 +79,7 @@ class _GlassButtonState extends State<GlassButton> {
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onPressed,
         child: AnimatedScale(
-          scale: _pressed ? 0.98 : 1.0,
+          scale: _pressed ? 0.975 : 1.0,
           duration: const Duration(milliseconds: 90),
           curve: AppTheme.calmCurve,
           child: AnimatedOpacity(
@@ -77,7 +88,7 @@ class _GlassButtonState extends State<GlassButton> {
             child: AnimatedContainer(
               duration: AppTheme.motionFast,
               width: widget.isFullWidth ? double.infinity : null,
-              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 18),
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 20),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -90,16 +101,16 @@ class _GlassButtonState extends State<GlassButton> {
                 children: [
                   if (widget.icon != null) ...[
                     IconTheme(
-                      data: IconThemeData(color: fg, size: 18),
+                      data: IconThemeData(color: fg, size: 17),
                       child: widget.icon!,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                   ],
                   Flexible(
                     child: DefaultTextStyle.merge(
                       style: bodyStyle(
                         context,
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: fg,
                       ),

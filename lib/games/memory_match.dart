@@ -362,7 +362,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                                                 : Icons.help_outline_rounded,
                                             color: isMatched
                                                 ? c.boneInk
-                                                : const Color(0xFFEDEAE3),
+                                                : const Color(0xFF0E1612),
                                             size: cols > 5 ? 18 : 26,
                                           ),
                                         )

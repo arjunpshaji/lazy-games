@@ -89,11 +89,11 @@ class _CheckersScreenState extends State<CheckersScreen> {
 
     String statusText;
     if (provider.winner != 0) {
-      statusText = provider.winner == 1 ? 'Vermilion Wins' : 'Bone Wins';
+      statusText = provider.winner == 1 ? 'Coral Wins' : 'Bone Wins';
     } else {
       statusText = provider.isNetworkGame
           ? (provider.isMyTurn ? 'Your Turn' : 'Opponent Turn')
-          : (provider.isPlayer1Turn ? 'Turn · Vermilion' : 'Turn · Bone');
+          : (provider.isPlayer1Turn ? 'Turn · Coral' : 'Turn · Bone');
     }
 
     final iWon =
@@ -108,14 +108,14 @@ class _CheckersScreenState extends State<CheckersScreen> {
         label: statusText,
         dotColor: provider.winner != 0
             ? c.success
-            : (provider.isPlayer1Turn ? c.accent : c.bone),
+            : (provider.isPlayer1Turn ? c.playerB : c.bone),
       ),
       progressValue: captured / 24,
       progressLabel: 'Captured',
       progressTrailing: 'VRM $p1 · BNE $p2',
       isWinner: provider.winner != 0 && (!provider.isNetworkGame || iWon),
       winSubtitle: provider.winner == 1
-          ? 'Vermilion cleared the board.'
+          ? 'Coral cleared the board.'
           : 'Bone cleared the board.',
       isOnlineGame: _isOnline,
       isInProgress: provider.winner == 0,
@@ -221,7 +221,7 @@ class _CheckersScreenState extends State<CheckersScreen> {
     if (piece == 0) return const SizedBox.shrink();
     final isP1 = piece == 1 || piece == 2;
     final isKing = piece == 2 || piece == 4;
-    final col = isP1 ? c.accent : c.playerA;
+    final col = isP1 ? c.playerB : c.playerA;
 
     return FractionallySizedBox(
       widthFactor: 0.72,

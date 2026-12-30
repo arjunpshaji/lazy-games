@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 
-/// Clean modern linear progress bar using the portfolio's Vermilion / Bone palette.
+/// Clean modern linear progress bar using Timeline Folio's Mint-Sage / Emerald palette.
 class AppProgressBar extends StatelessWidget {
   final double? value;
   final String? label;

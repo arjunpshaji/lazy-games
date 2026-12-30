@@ -200,7 +200,7 @@ class _ZipScreenState extends State<ZipScreen> {
                                           fontWeight: FontWeight.w500,
                                           color: isHead
                                               ? c.boneInk
-                                              : const Color(0xFFEDEAE3),
+                                              : const Color(0xFF0E1612),
                                         ),
                                       ),
                                     )
@@ -222,10 +222,10 @@ class _ZipScreenState extends State<ZipScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
               decoration: BoxDecoration(
-                color: c.accentSoft,
+                color: c.playerB.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 border: Border.all(
-                  color: c.accent.withValues(alpha: 0.45),
+                  color: c.playerB.withValues(alpha: 0.45),
                   width: 1,
                 ),
               ),

@@ -492,9 +492,14 @@ class _GameShellState extends State<GameShell> {
                 }
               },
             ),
-            title: Text(
-              widget.title.toUpperCase(),
-              style: displayStyle(context, fontSize: 26, height: 1.0),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.title.toUpperCase(),
+                  style: displayStyle(context, fontSize: 26, height: 1.0),
+                ),
+              ],
             ),
             centerTitle: false,
             actions: [

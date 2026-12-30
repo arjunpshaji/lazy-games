@@ -127,7 +127,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
                   decoration: BoxDecoration(
-                    color: c.accent,
+                    color: c.playerB,
                     borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                   child: Text(
@@ -137,7 +137,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                       context,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFFEDEAE3),
+                      color: const Color(0xFFFFFFFF),
                     ),
                   ),
                 ),
@@ -247,11 +247,11 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     if (val == 4) return (c.surfaceRaised, c.bone);
     if (val == 8) return (c.bone.withValues(alpha: 0.78), c.boneInk);
     if (val == 16) return (c.bone, c.boneInk);
-    if (val == 32) return (c.accent.withValues(alpha: 0.65), const Color(0xFFEDEAE3));
-    if (val == 64) return (c.accent, const Color(0xFFEDEAE3));
-    if (val == 128) return (c.info, const Color(0xFFEDEAE3));
-    if (val == 256) return (c.success, const Color(0xFFEDEAE3));
-    if (val == 512) return (c.warning, const Color(0xFF0E0E0E));
-    return (c.accent, const Color(0xFFEDEAE3));
+    if (val == 32) return (c.playerB.withValues(alpha: 0.72), const Color(0xFFFFFFFF));
+    if (val == 64) return (c.playerB, const Color(0xFFFFFFFF));
+    if (val == 128) return (c.info, const Color(0xFFFFFFFF));
+    if (val == 256) return (c.accent, const Color(0xFF0E1612));
+    if (val == 512) return (c.warning, const Color(0xFF0E1612));
+    return (c.accent, const Color(0xFF0E1612));
   }
 }

@@ -105,7 +105,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                 ? 'Sector cleared'
                 : 'Flags ${provider.flaggedCount} / ${provider.numMines}',
         dotColor: provider.isGameOver
-            ? c.accent
+            ? c.playerB
             : (provider.isWon ? c.success : c.bone),
       ),
       progressValue: provider.isLoading ? null : safeCleared / totalSafe,
@@ -141,7 +141,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                                 final cell = provider.grid[index];
                                 Color bg = c.surfaceRaised;
                                 if (cell.isRevealed) {
-                                  bg = cell.isMine ? c.accent : c.background;
+                                  bg = cell.isMine ? c.playerB : c.background;
                                 } else if (cell.isFlagged) {
                                   bg = c.bone;
                                 }
@@ -183,7 +183,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                   ),
                 const SizedBox(height: 12),
                 Material(
-                  color: _tapToFlag ? c.accent : c.surface,
+                  color: _tapToFlag ? c.playerB : c.surface,
                   borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppTheme.radiusControl),
@@ -194,7 +194,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                         border: Border.all(
-                          color: _tapToFlag ? c.accent : c.borderStrong,
+                          color: _tapToFlag ? c.playerB : c.borderStrong,
                           width: 1,
                         ),
                       ),
@@ -232,7 +232,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
   Widget _cellContent(GalleryColors c, MinesweeperCell cell) {
     if (!cell.isRevealed) {
       if (cell.isFlagged) {
-        return Icon(Icons.flag_rounded, size: 13, color: c.accent);
+        return Icon(Icons.flag_rounded, size: 13, color: c.playerB);
       }
       return const SizedBox.shrink();
     }
@@ -244,7 +244,7 @@ class _MinesweeperScreenState extends State<MinesweeperScreen> {
       if (cell.neighborMines == 1) nc = c.info;
       if (cell.neighborMines == 2) nc = c.success;
       if (cell.neighborMines == 3) nc = c.warning;
-      if (cell.neighborMines >= 4) nc = c.accent;
+      if (cell.neighborMines >= 4) nc = c.playerB;
       return Text(
         '${cell.neighborMines}',
         style: monoStyle(

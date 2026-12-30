@@ -6,7 +6,7 @@ import 'package:lazy_games/widgets/app_progress_bar.dart';
 import 'package:lazy_games/widgets/app_skeleton.dart';
 
 void main() {
-  testWidgets('Splash screen renders masthead and stepped boot progress bar', (
+  testWidgets('Splash screen renders arcade mark and stepped boot progress bar', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const LazyGamesApp());

@@ -133,14 +133,14 @@ class _ConnectFourScreenState extends State<ConnectFourScreen> {
             (provider.myRole == 'client' && provider.winner == 2);
         statusText = provider.isNetworkGame
             ? (iWon ? 'You Win' : 'Opponent Wins')
-            : (provider.winner == 1 ? 'Bone Wins' : 'Vermilion Wins');
+            : (provider.winner == 1 ? 'Bone Wins' : 'Coral Wins');
         dotColor = c.success;
       }
     } else {
-      dotColor = provider.isPlayer1Turn ? c.playerA : c.accent;
+      dotColor = provider.isPlayer1Turn ? c.playerA : c.playerB;
       statusText = provider.isNetworkGame
           ? (provider.isMyTurn ? 'Your Turn' : 'Opponent Turn')
-          : (provider.isPlayer1Turn ? 'Turn · Bone' : 'Turn · Vermilion');
+          : (provider.isPlayer1Turn ? 'Turn · Bone' : 'Turn · Coral');
     }
 
     final iWon =
@@ -160,7 +160,7 @@ class _ConnectFourScreenState extends State<ConnectFourScreen> {
           (!provider.isNetworkGame || iWon),
       winSubtitle: provider.winner == 1
           ? 'Bone connected four.'
-          : 'Vermilion connected four.',
+          : 'Coral connected four.',
       isOnlineGame: _isOnline,
       isInProgress: provider.winner == 0 && discs > 0,
       onReset:
@@ -192,7 +192,7 @@ class _ConnectFourScreenState extends State<ConnectFourScreen> {
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.arrow_drop_down_rounded, size: 28),
                   color: canDrop
-                      ? (provider.isPlayer1Turn ? c.bone : c.accent)
+                      ? (provider.isPlayer1Turn ? c.bone : c.playerB)
                       : c.border,
                   onPressed: () => _dropDisc(col, provider, netManager),
                 ),
@@ -207,7 +207,7 @@ class _ConnectFourScreenState extends State<ConnectFourScreen> {
               border: Border.all(
                 color: provider.isPlayer1Turn
                     ? c.borderStrong
-                    : c.accent.withValues(alpha: 0.7),
+                    : c.playerB.withValues(alpha: 0.7),
                 width: 1.5,
               ),
             ),
@@ -220,7 +220,7 @@ class _ConnectFourScreenState extends State<ConnectFourScreen> {
                     final isWin = provider.winningCells.contains(index);
                     final Color disc = cell == 1
                         ? c.playerA
-                        : (cell == 2 ? c.accent : Colors.transparent);
+                        : (cell == 2 ? c.playerB : Colors.transparent);
 
                     return Expanded(
                       child: AspectRatio(
