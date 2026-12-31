@@ -51,54 +51,54 @@ class GalleryColors extends ThemeExtension<GalleryColors> {
     required this.modalBarrier,
   });
 
-  /// Dark mode: Warm Charcoal Arcade Cabinet + Brass-Amber
+  /// Dark mode: Carved Walnut & Forest-Teal Quest (Phase 2)
   static const GalleryColors obsidian = GalleryColors(
-    background: Color(0xFF101114),
-    surface: Color(0xFF181A1F),
-    surfaceRaised: Color(0xFF22252C),
-    bone: Color(0xFFF5F3EE),
-    boneInk: Color(0xFF121316),
-    bodyText: Color(0xFFD7DAE0),
-    mutedText: Color(0xFF969BA8),
-    border: Color(0x16F5F3EE),
-    borderStrong: Color(0x32F5F3EE),
-    borderOnBone: Color(0x22121316),
-    accent: Color(0xFFE8B04B), // Brass arcade token
-    accentSoft: Color(0x24E8B04B),
-    success: Color(0xFF4DA674),
-    successSoft: Color(0x224DA674),
-    warning: Color(0xFFE59D42),
-    warningSoft: Color(0x22E59D42),
-    info: Color(0xFF5E8FB8),
-    infoSoft: Color(0x225E8FB8),
-    playerA: Color(0xFFF5F3EE),
-    playerB: Color(0xFFD9574A), // Terracotta coral
-    modalBarrier: Color(0xC608090C),
+    background: Color(0xFF0F2427), // Deep forest-teal backdrop (Refs 1-6)
+    surface: Color(0xFF281B15), // Recessed warm walnut deck (Ref 7)
+    surfaceRaised: Color(0xFF3A251A), // Raised carved walnut
+    bone: Color(0xFFF5E2BA), // Warm parchment cream ink
+    boneInk: Color(0xFF2B180E), // Dark umber ink on parchment/gold
+    bodyText: Color(0xFFEBD9B7),
+    mutedText: Color(0xFFB39B7A),
+    border: Color(0x2EF5DEB2),
+    borderStrong: Color(0x52F5DEB2),
+    borderOnBone: Color(0x2E2B180E),
+    accent: Color(0xFFF4B328), // Gold coin / star / primary accent
+    accentSoft: Color(0x2AF4B328),
+    success: Color(0xFF74B133), // Leaf green
+    successSoft: Color(0x2674B133),
+    warning: Color(0xFFF4B328),
+    warningSoft: Color(0x26F4B328),
+    info: Color(0xFF2B92CF), // Sky blue
+    infoSoft: Color(0x262B92CF),
+    playerA: Color(0xFFF5E2BA),
+    playerB: Color(0xFFD14034), // Terracotta ribbon red
+    modalBarrier: Color(0xD2081214),
   );
 
-  /// Light mode: Warm Archival Paper-Stone + Deep Brass
+  /// Light mode: Warm Meadow-Parchment Light Theme (Phase 2)
   static const GalleryColors boneLight = GalleryColors(
-    background: Color(0xFFF4F2EC),
-    surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFEAE6DC),
-    bone: Color(0xFF141518),
-    boneInk: Color(0xFFF8F6F1),
-    bodyText: Color(0xFF2E3138),
-    mutedText: Color(0xFF5F6470),
-    border: Color(0x19141518),
-    borderStrong: Color(0x36141518),
-    borderOnBone: Color(0x24FFFFFF),
-    accent: Color(0xFFB87A14), // Deep brass
-    accentSoft: Color(0x1CB87A14),
-    success: Color(0xFF28734A),
-    successSoft: Color(0x1A28734A),
-    warning: Color(0xFFA66817),
-    warningSoft: Color(0x1AA66817),
-    info: Color(0xFF2F5E85),
-    infoSoft: Color(0x1A2F5E85),
-    playerA: Color(0xFF141518),
-    playerB: Color(0xFFC23E32),
-    modalBarrier: Color(0x9A101114),
+    background: Color(0xFFF2E5C9), // Sunlit parchment linen
+    surface: Color(0xFFFFF4DC), // Crisp ivory plaque
+    surfaceRaised: Color(0xFFE6CE9F), // Toasted parchment
+    bone: Color(0xFF3B2316), // Dark carved umber ink
+    boneInk: Color(0xFFFFF4DC),
+    bodyText: Color(0xFF4D2F1E),
+    mutedText: Color(0xFF7A5942),
+    border: Color(0x263B2316),
+    borderStrong: Color(0x4A3B2316),
+    borderOnBone: Color(0x28FFF4DC),
+    accent: Color(0xFFD18A0E), // Deep amber gold
+    accentSoft: Color(0x20D18A0E),
+    success: Color(0xFF4F871B),
+    successSoft: Color(0x1E4F871B),
+    warning: Color(0xFFD18A0E),
+    warningSoft: Color(0x1ED18A0E),
+    info: Color(0xFF1F74A8),
+    infoSoft: Color(0x1E1F74A8),
+    playerA: Color(0xFF3B2316),
+    playerB: Color(0xFFB83227),
+    modalBarrier: Color(0xA81B100A),
   );
 
   @override
@@ -200,6 +200,53 @@ class ThemeController extends ChangeNotifier {
 
 GalleryColors galleryColors(BuildContext context) {
   return Theme.of(context).extension<GalleryColors>() ?? GalleryColors.obsidian;
+}
+
+/// Fixed tactile material tokens for wood frames, parchment plaques, ribbons & 3D buttons.
+class QuestColors {
+  static const Color canvasTeal = Color(0xFF0F2427);
+  static const Color canvasEspresso = Color(0xFF2E231D);
+
+  static const Color woodHighlight = Color(0xFF8A5638);
+  static const Color woodBase = Color(0xFF633C26);
+  static const Color woodDark = Color(0xFF3B2114);
+  static const Color woodOutline = Color(0xFF211008);
+
+  static const Color wellSurface = Color(0xFF281B15);
+  static const Color wellInner = Color(0xFF1B110D);
+
+  static const Color parchmentLight = Color(0xFFF6E0B4);
+  static const Color parchmentBase = Color(0xFFECD09B);
+  static const Color parchmentEdge = Color(0xFFC79F67);
+  static const Color parchmentInk = Color(0xFF3B2316);
+  static const Color parchmentMuted = Color(0xFF724D33);
+
+  static const Color ribbonRed = Color(0xFFC73D2F);
+  static const Color ribbonRedDark = Color(0xFF89221A);
+
+  static const Color btnBlue = Color(0xFF2B92CF);
+  static const Color btnBlueLight = Color(0xFF56B2E8);
+  static const Color btnBlueLip = Color(0xFF195F8A);
+
+  static const Color btnGold = Color(0xFFF4B328);
+  static const Color btnGoldLight = Color(0xFFFFCF5E);
+  static const Color btnGoldLip = Color(0xFFB3760E);
+
+  static const Color btnGreen = Color(0xFF74B133);
+  static const Color btnGreenLight = Color(0xFF97D152);
+  static const Color btnGreenLip = Color(0xFF477516);
+
+  static const Color btnRed = Color(0xFFD14034);
+  static const Color btnRedLight = Color(0xFFEB6559);
+  static const Color btnRedLip = Color(0xFF8C2119);
+
+  static const Color btnPurple = Color(0xFF7E4AA6);
+  static const Color btnPurpleLight = Color(0xFFA06AC9);
+  static const Color btnPurpleLip = Color(0xFF4E296B);
+
+  static const Color starLit = Color(0xFFFFC533);
+  static const Color starEmpty = Color(0xFF4B362A);
+  static const Color badgeRed = Color(0xFFE03E4F);
 }
 
 /// Signature matte tabletop box cover color per game — rich & tactile, zero neon.

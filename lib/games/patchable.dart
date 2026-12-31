@@ -198,16 +198,35 @@ class _PatchableScreenState extends State<PatchableScreen> {
                                         }
                                       },
                                       child: Container(
+                                        margin: const EdgeInsets.all(1.5),
                                         decoration: BoxDecoration(
-                                          color: bg,
-                                          border: Border(
-                                            left: col == 0
-                                                ? BorderSide.none
-                                                : BorderSide(color: c.border, width: 1),
-                                            top: row == 0
-                                                ? BorderSide.none
-                                                : BorderSide(color: c.border, width: 1),
+                                          gradient: colorIdx >= 0
+                                              ? LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Color.lerp(bg, const Color(0xFFFFFFFF), 0.25)!,
+                                                    bg,
+                                                  ],
+                                                )
+                                              : null,
+                                          color: colorIdx >= 0 ? null : (isHover ? bg : QuestColors.wellInner),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: colorIdx >= 0
+                                                ? QuestColors.woodOutline
+                                                : const Color(0x38000000),
+                                            width: colorIdx >= 0 ? 1.5 : 1,
                                           ),
+                                          boxShadow: colorIdx >= 0
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Color.lerp(bg, const Color(0xFF000000), 0.40)!,
+                                                    offset: const Offset(0, 2),
+                                                    blurRadius: 0,
+                                                  ),
+                                                ]
+                                              : null,
                                         ),
                                       ),
                                     ),

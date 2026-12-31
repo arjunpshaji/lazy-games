@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 // Theme & Services
 import 'theme/app_theme.dart';
+import 'providers/player_progress_provider.dart';
 import 'services/network_manager.dart';
 import 'services/audio_service.dart';
 import 'services/supabase_service.dart';
@@ -59,6 +60,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeController()),
+        ChangeNotifierProvider(create: (_) => PlayerProgressProvider()),
         ChangeNotifierProvider(create: (_) => NetworkManager()),
         ChangeNotifierProvider(create: (_) => SupabaseRoomManager()),
         ChangeNotifierProvider(create: (_) => TicTacToeProvider()),

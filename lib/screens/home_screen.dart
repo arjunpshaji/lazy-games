@@ -2,17 +2,24 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lazy_games/models/player_progress.dart';
+import 'package:lazy_games/providers/player_progress_provider.dart';
+import 'package:lazy_games/screens/level_select_screen.dart';
 import 'package:lazy_games/screens/online_lobby_screen.dart';
-import 'package:lazy_games/services/audio_service.dart';
 import 'package:lazy_games/services/network_manager.dart';
 import 'package:lazy_games/services/supabase_room_manager.dart';
 import 'package:lazy_games/theme/app_theme.dart';
 import 'package:lazy_games/widgets/app_progress_bar.dart';
 import 'package:lazy_games/widgets/app_snackbar.dart';
-import 'package:lazy_games/widgets/editorial_widgets.dart';
 import 'package:lazy_games/widgets/game_visual.dart';
-import 'package:lazy_games/widgets/glass_button.dart';
-import 'package:lazy_games/widgets/precision_background.dart';
+import 'package:lazy_games/widgets/quest_ui/codex_book_modal.dart';
+import 'package:lazy_games/widgets/quest_ui/player_hud_bar.dart';
+import 'package:lazy_games/widgets/quest_ui/profile_account_modal.dart';
+import 'package:lazy_games/widgets/quest_ui/quest_button.dart';
+import 'package:lazy_games/widgets/quest_ui/quest_frame.dart';
+import 'package:lazy_games/widgets/quest_ui/settings_scroll_modal.dart';
+import 'package:lazy_games/widgets/quest_ui/shop_modal.dart';
+import 'package:lazy_games/widgets/quest_ui/spin_wheel_modal.dart';
 import 'package:provider/provider.dart';
 
 class GameInfo {
@@ -39,12 +46,12 @@ class GameInfo {
   });
 }
 
-enum _ArcadeTab { discover, multi, solo, sound }
+enum _HubTab { play, multi, games }
 
-/// Lazy Games — Tabletop Arcade Edition.
-/// A real games-launcher experience: full-width hero game poster, distinct matte
-/// tabletop cover tiles organized into curated shelves, direct multiplayer cards,
-/// searchable catalog, tactile FX soundboard, and a floating bottom pill dock.
+/// Phase 2 Gamified Quest Hub — Carved Walnut, Parchment & Beveled Arcade UI.
+/// Top Player HUD Bar (LVL/XP, Coins, Streak, Spin, Settings), Hero Quest Poster,
+/// wood-framed game cards showing real earned stars & stage progress, Level Select
+/// flow, Shop Stall, Trophy Codex & floating chunky bottom dock.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -54,7 +61,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
-  _ArcadeTab _tab = _ArcadeTab.discover;
+  _HubTab _tab = _HubTab.play;
   String _selectedCategory = 'All';
   String _query = '';
   int _heroIndex = 0;
@@ -215,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static final List<GameInfo> _heroGames = [
     _games[1], // Sudoku
-    _games[4], // Connect Four
+    _games[12], // Patchable
     _games[2], // 2048
     _games[11], // Tango
     _games[10], // Zip
@@ -255,6 +262,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openGame(GameInfo game) {
+    if (game.supportsMultiplayer && !game.supportsSinglePlayer) {
+      _showModeSelection(context, game);
+    } else if (game.supportsSinglePlayer && game.supportsMultiplayer) {
+      _showModeSelection(context, game);
+    } else {
+      // Solo campaign game -> open carved wooden 15-Stage Level Select!
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => LevelSelectScreen(game: game)),
+      );
+    }
+  }
+
   void _launchDirect(GameInfo game, {required bool isSolo}) {
     Provider.of<NetworkManager>(context, listen: false).stop();
     Navigator.of(context).pushNamed(
@@ -263,49 +283,57 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openProfile([int tab = 0]) {
+    showDialog(
+      context: context,
+      builder: (_) => ProfileAccountModal(initialTab: tab),
+    );
+  }
+
+  void _openSpinWheel() {
+    showDialog(context: context, builder: (_) => const SpinWheelModal());
+  }
+
+  void _openShop() {
+    showDialog(context: context, builder: (_) => const ShopModal());
+  }
+
+  void _openCodex() {
+    showDialog(context: context, builder: (_) => const CodexBookModal());
+  }
+
+  void _openSettings() {
+    showDialog(context: context, builder: (_) => const SettingsScrollModal());
+  }
+
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
     final width = MediaQuery.sizeOf(context).width;
-    ThemeController? themeCtrl;
-    try {
-      themeCtrl = context.watch<ThemeController>();
-    } catch (_) {}
+    final progress = context.watch<PlayerProgressProvider>();
 
     return Scaffold(
-      backgroundColor: c.background,
       body: Stack(
         children: [
-          const PrecisionBackground(),
+          const DiamondPatternBackground(),
           SafeArea(
             bottom: false,
             child: Column(
               children: [
-                _ArcadeHeader(
-                  soundEnabled: AudioService.instance.soundEnabled,
-                  onToggleSound: () {
-                    setState(() {
-                      AudioService.instance.soundEnabled =
-                          !AudioService.instance.soundEnabled;
-                    });
-                    if (AudioService.instance.soundEnabled) {
-                      AudioService.instance.buttonTap();
-                    }
-                  },
-                  onTapSearch: () => setState(() => _tab = _ArcadeTab.solo),
-                  themeCtrl: themeCtrl,
+                PlayerHudBar(
+                  onTapProfile: _openProfile,
+                  onTapSpin: _openSpinWheel,
+                  onTapSettings: _openSettings,
+                  onTapCoins: _openShop,
                 ),
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    switchInCurve: AppTheme.calmCurve,
+                    duration: const Duration(milliseconds: 200),
                     child: KeyedSubtree(
                       key: ValueKey(_tab),
                       child: switch (_tab) {
-                        _ArcadeTab.discover => _buildDiscoverView(context, c, width),
-                        _ArcadeTab.multi => _buildMultiView(context, c, width),
-                        _ArcadeTab.solo => _buildCatalogView(context, c, width),
-                        _ArcadeTab.sound => _buildSoundView(context, c, width),
+                        _HubTab.play => _buildPlayHub(context, width, progress),
+                        _HubTab.multi => _buildMultiHub(context, width),
+                        _HubTab.games => _buildCatalog(context, width, progress),
                       },
                     ),
                   ),
@@ -314,18 +342,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Floating bottom pill navigation dock
+          // Chunky Wooden Bottom Navigation Dock (Play • Multi • Games • Shop • Codex)
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: math.max(MediaQuery.paddingOf(context).bottom, 14),
+            left: 12,
+            right: 12,
+            bottom: math.max(MediaQuery.paddingOf(context).bottom, 12),
             child: Center(
-              child: _FloatingArcadeDock(
-                active: _tab,
-                onSelect: (tab) {
+              child: _QuestBottomDock(
+                activeTab: _tab,
+                canSpin: progress.canSpinToday,
+                onSelectTab: (t) {
                   HapticFeedback.selectionClick();
-                  setState(() => _tab = tab);
+                  setState(() => _tab = t);
                 },
+                onOpenShop: _openShop,
+                onOpenCodex: _openCodex,
               ),
             ),
           ),
@@ -334,12 +365,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDiscoverView(
+  Widget _buildPlayHub(
     BuildContext context,
-    GalleryColors c,
     double width,
+    PlayerProgressProvider progress,
   ) {
     final hero = _heroGames[_heroIndex % _heroGames.length];
+    final heroRec = progress.recordFor(hero.id);
     final cols = width >= 980
         ? 4
         : width >= 680
@@ -355,102 +387,179 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Hero Game Poster
+              // Featured Quest Poster inside carved WoodPanel
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-                child: _HeroGamePoster(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: _QuestHeroCard(
                   game: hero,
+                  record: heroRec,
                   index: _heroIndex,
                   total: _heroGames.length,
                   compact: width < 560,
-                  onPlay: () => _showModeSelection(context, hero),
+                  onPlay: () => _openGame(hero),
                   onPrev: () => _cycleHero(-1),
                   onNext: () => _cycleHero(1),
                 ),
               ),
 
-              // Shelf 1: Play Together (Horizontal Wide Cards)
-              const SizedBox(height: 22),
-              _ShelfHeader(
+              // Daily Bonus strip (Spin Wheel + Shop shortcut)
+              if (progress.canSpinToday)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                  child: GestureDetector(
+                    onTap: _openSpinWheel,
+                    child: ParchmentCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      borderRadius: 14,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: QuestColors.btnPurple,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: QuestColors.woodOutline,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.casino_rounded,
+                              color: Color(0xFFFFFFFF),
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'FREE DAILY SPIN READY!',
+                                  style: displayStyle(
+                                    context,
+                                    fontSize: 20,
+                                    color: QuestColors.parchmentInk,
+                                  ),
+                                ),
+                                Text(
+                                  'Win bonus coins, hints, undos & XP',
+                                  style: bodyStyle(
+                                    context,
+                                    fontSize: 11.5,
+                                    color: QuestColors.parchmentMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          QuestButton(
+                            label: 'Spin',
+                            style: QuestButtonStyle.gold,
+                            fullWidth: false,
+                            height: 36,
+                            fontSize: 16,
+                            onPressed: _openSpinWheel,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Shelf 1: Play Together (Multiplayer wood posters)
+              const SizedBox(height: 18),
+              _QuestShelfHeader(
                 title: 'PLAY TOGETHER',
-                subtitle: 'Pass & play · Local Wi-Fi · Online',
-                actionLabel: 'See all',
-                onAction: () => setState(() => _tab = _ArcadeTab.multi),
+                ribbonColor: QuestColors.btnBlue,
+                ribbonShadow: QuestColors.btnBlueLip,
+                actionLabel: 'All vs',
+                onAction: () => setState(() => _tab = _HubTab.multi),
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 148,
+                height: 142,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: _multiGames.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (context, idx) {
                     final g = _multiGames[idx];
-                    return _WideMultiplayerCard(
+                    return _WideVersusCard(
                       game: g,
-                      onTap: () => _showModeSelection(context, g),
+                      onTap: () => _openGame(g),
                     );
                   },
                 ),
               ),
 
               // Shelf 2: Logic & Grids
-              const SizedBox(height: 26),
-              _ShelfHeader(
+              const SizedBox(height: 24),
+              _QuestShelfHeader(
                 title: 'LOGIC & GRIDS',
-                subtitle: 'Deep focus puzzles, zero timers',
-                actionLabel: 'Browse all',
+                ribbonColor: QuestColors.btnGreen,
+                ribbonShadow: QuestColors.btnGreenLip,
+                actionLabel: 'Filter',
                 onAction: () => setState(() {
                   _selectedCategory = 'Logic';
-                  _tab = _ArcadeTab.solo;
+                  _tab = _HubTab.games;
                 }),
               ),
               const SizedBox(height: 12),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _PosterGrid(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _QuestTileGrid(
                   games: _logicGames,
+                  progress: progress,
                   crossAxisCount: cols,
-                  onTap: (g) => _showModeSelection(context, g),
+                  onTap: _openGame,
                 ),
               ),
 
-              // Shelf 3: Quick Puzzles & Paths
-              const SizedBox(height: 26),
-              _ShelfHeader(
+              // Shelf 3: Quick Puzzles
+              const SizedBox(height: 24),
+              _QuestShelfHeader(
                 title: 'QUICK PUZZLES',
-                subtitle: 'Fresh bite-sized boards',
-                actionLabel: 'See puzzles',
+                ribbonColor: QuestColors.btnPurple,
+                ribbonShadow: QuestColors.btnPurpleLip,
+                actionLabel: 'Filter',
                 onAction: () => setState(() {
                   _selectedCategory = 'Puzzle';
-                  _tab = _ArcadeTab.solo;
+                  _tab = _HubTab.games;
                 }),
               ),
               const SizedBox(height: 12),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _PosterGrid(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _QuestTileGrid(
                   games: _puzzleGames,
+                  progress: progress,
                   crossAxisCount: cols,
-                  onTap: (g) => _showModeSelection(context, g),
+                  onTap: _openGame,
                 ),
               ),
 
               // Shelf 4: Arcade Classics
-              const SizedBox(height: 26),
-              _ShelfHeader(
-                title: 'ARCADE CLASSICS',
-                subtitle: 'Timeless favorites, rebuilt cleanly',
+              const SizedBox(height: 24),
+              _QuestShelfHeader(
+                title: 'CLASSICS',
+                ribbonColor: QuestColors.ribbonRed,
+                ribbonShadow: QuestColors.ribbonRedDark,
               ),
               const SizedBox(height: 12),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _PosterGrid(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _QuestTileGrid(
                   games: _classicGames,
+                  progress: progress,
                   crossAxisCount: cols,
-                  onTap: (g) => _showModeSelection(context, g),
+                  onTap: _openGame,
                 ),
               ),
             ],
@@ -460,42 +569,45 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMultiView(
-    BuildContext context,
-    GalleryColors c,
-    double width,
-  ) {
+  Widget _buildMultiHub(BuildContext context, double width) {
     final twoCol = width >= 760;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 108),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1040),
+          constraints: const BoxConstraints(maxWidth: 1020),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('MULTIPLAYER', style: displayStyle(context, fontSize: 38)),
-              const SizedBox(height: 4),
-              Text(
-                'Challenge a friend on one device, local Wi-Fi, or online.',
-                style: bodyStyle(context, color: c.mutedText),
+              const Center(
+                child: RibbonBanner(
+                  text: 'MULTIPLAYER ARENA',
+                  color: QuestColors.btnBlue,
+                  shadowColor: QuestColors.btnBlueLip,
+                  fontSize: 26,
+                  leadingIcon: Icons.people_rounded,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               if (twoCol)
                 Wrap(
                   spacing: 14,
                   runSpacing: 14,
                   children: _multiGames.map((g) {
                     return SizedBox(
-                      width: (math.min(width, 1080) - 54) / 2,
-                      child: _MultiplayerLaunchCard(
+                      width: (math.min(width, 1052) - 46) / 2,
+                      child: _VersusLaunchWoodCard(
                         game: g,
                         onPassAndPlay: () => _launchDirect(g, isSolo: false),
                         onWifi: () => _showNetworkLobby(context, g),
                         onOnline: () => _showOnlineLobby(context, g),
                         onSolo: g.supportsSinglePlayer
-                            ? () => _launchDirect(g, isSolo: true)
+                            ? () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => LevelSelectScreen(game: g),
+                                  ),
+                                )
                             : null,
                       ),
                     );
@@ -506,13 +618,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: _multiGames.map((g) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 14),
-                      child: _MultiplayerLaunchCard(
+                      child: _VersusLaunchWoodCard(
                         game: g,
                         onPassAndPlay: () => _launchDirect(g, isSolo: false),
                         onWifi: () => _showNetworkLobby(context, g),
                         onOnline: () => _showOnlineLobby(context, g),
                         onSolo: g.supportsSinglePlayer
-                            ? () => _launchDirect(g, isSolo: true)
+                            ? () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => LevelSelectScreen(game: g),
+                                  ),
+                                )
                             : null,
                       ),
                     );
@@ -525,10 +641,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCatalogView(
+  Widget _buildCatalog(
     BuildContext context,
-    GalleryColors c,
     double width,
+    PlayerProgressProvider progress,
   ) {
     final filtered = _filteredAll();
     final cols = width >= 980
@@ -539,43 +655,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('ALL GAMES', style: displayStyle(context, fontSize: 38)),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${filtered.length} ${filtered.length == 1 ? 'game' : 'games'} ready offline',
-                          style: bodyStyle(context, color: c.mutedText),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const Center(
+                child: RibbonBanner(
+                  text: 'ALL 13 GAMES',
+                  color: QuestColors.btnGold,
+                  shadowColor: QuestColors.btnGoldLip,
+                  fontSize: 26,
+                ),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _searchController,
                 onChanged: (v) => setState(() => _query = v),
-                style: bodyStyle(context, color: c.bone),
+                style: bodyStyle(
+                  context,
+                  fontWeight: FontWeight.w600,
+                  color: QuestColors.parchmentLight,
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Search 13 games...',
-                  fillColor: c.surface,
-                  prefixIcon: Icon(Icons.search_rounded, size: 19, color: c.mutedText),
+                  hintText: 'Search games...',
+                  fillColor: QuestColors.wellInner,
+                  hintStyle: bodyStyle(
+                    context,
+                    color: const Color(0x99F5DEB2),
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: QuestColors.parchmentEdge,
+                    size: 20,
+                  ),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.close_rounded, size: 18, color: c.mutedText),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: QuestColors.parchmentEdge,
+                            size: 18,
+                          ),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _query = '');
@@ -583,76 +705,69 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       : null,
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                    borderSide: BorderSide(color: c.border, width: 1),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: QuestColors.woodOutline,
+                      width: 2,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                    borderSide: BorderSide(color: c.accent, width: 1.5),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: QuestColors.btnGold,
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 36,
+                height: 40,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _categories.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, idx) {
+                  itemBuilder: (_, idx) {
                     final cat = _categories[idx];
                     final active = _selectedCategory == cat;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedCategory = cat),
-                      child: AnimatedContainer(
-                        duration: AppTheme.motionFast,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: active ? c.accent : c.surface,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                          border: Border.all(
-                            color: active ? c.accent : c.border,
-                            width: 1,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          cat,
-                          style: bodyStyle(
-                            context,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: active ? const Color(0xFF121316) : c.bodyText,
-                          ),
-                        ),
-                      ),
+                    return QuestButton(
+                      label: cat,
+                      fullWidth: false,
+                      height: 34,
+                      fontSize: 16,
+                      style: active
+                          ? QuestButtonStyle.gold
+                          : QuestButtonStyle.parchment,
+                      onPressed: () => setState(() => _selectedCategory = cat),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               if (filtered.isEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                    border: Border.all(color: c.border, width: 1),
-                  ),
+                ParchmentCard(
+                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                   child: Column(
                     children: [
-                      Icon(Icons.search_off_rounded, color: c.mutedText, size: 30),
-                      const SizedBox(height: 10),
-                      Text(
-                        'No matching games',
-                        style: bodyStyle(
-                          context,
-                          fontWeight: FontWeight.w600,
-                          color: c.bone,
-                        ),
+                      const Icon(
+                        Icons.search_off_rounded,
+                        size: 32,
+                        color: QuestColors.parchmentMuted,
                       ),
                       const SizedBox(height: 8),
-                      TextButton(
+                      Text(
+                        'No matching games',
+                        style: displayStyle(
+                          context,
+                          fontSize: 24,
+                          color: QuestColors.parchmentInk,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      QuestButton(
+                        label: 'Reset filters',
+                        fullWidth: false,
+                        style: QuestButtonStyle.green,
                         onPressed: () {
                           _searchController.clear();
                           setState(() {
@@ -660,124 +775,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             _selectedCategory = 'All';
                           });
                         },
-                        child: Text(
-                          'Reset filters',
-                          style: bodyStyle(
-                            context,
-                            fontWeight: FontWeight.w600,
-                            color: c.accent,
-                          ),
-                        ),
                       ),
                     ],
                   ),
                 )
               else
-                _PosterGrid(
+                _QuestTileGrid(
                   games: filtered,
+                  progress: progress,
                   crossAxisCount: cols,
-                  onTap: (g) => _showModeSelection(context, g),
+                  onTap: _openGame,
                 ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSoundView(
-    BuildContext context,
-    GalleryColors c,
-    double width,
-  ) {
-    final soundOn = AudioService.instance.soundEnabled;
-    final hapticsOn = AudioService.instance.hapticsEnabled;
-    final pads = <(String, IconData, Color, VoidCallback)>[
-      ('Move', Icons.touch_app_rounded, const Color(0xFF295645), () => AudioService.instance.gameMove()),
-      ('Card Flip', Icons.style_rounded, const Color(0xFF683F5E), () => AudioService.instance.cardFlip()),
-      ('Tile Slide', Icons.swap_horiz_rounded, const Color(0xFF8F4B2F), () => AudioService.instance.tileSlide()),
-      ('Word Hit', Icons.spellcheck_rounded, const Color(0xFF235D66), () => AudioService.instance.wordFound()),
-      ('Draw', Icons.balance_rounded, const Color(0xFF2A4E73), () => AudioService.instance.draw()),
-      ('Victory', Icons.emoji_events_rounded, const Color(0xFFB87B22), () => AudioService.instance.win()),
-    ];
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('AUDIO & HAPTICS', style: displayStyle(context, fontSize: 38)),
-              const SizedBox(height: 4),
-              Text(
-                'Synthesized arcade sound effects and tactile feedback.',
-                style: bodyStyle(context, color: c.mutedText),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ToggleTile(
-                      icon: soundOn
-                          ? Icons.volume_up_rounded
-                          : Icons.volume_off_rounded,
-                      title: 'Sound FX',
-                      state: soundOn ? 'Active' : 'Muted',
-                      active: soundOn,
-                      onTap: () => setState(() {
-                        AudioService.instance.soundEnabled = !soundOn;
-                      }),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _ToggleTile(
-                      icon: Icons.vibration_rounded,
-                      title: 'Haptics',
-                      state: hapticsOn ? 'Active' : 'Off',
-                      active: hapticsOn,
-                      onTap: () {
-                        setState(() {
-                          AudioService.instance.hapticsEnabled = !hapticsOn;
-                        });
-                        if (!hapticsOn) HapticFeedback.mediumImpact();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text('SOUNDBOARD', style: displayStyle(context, fontSize: 24)),
-              const SizedBox(height: 4),
-              Text(
-                'Tap any pad to audition the live game FX.',
-                style: bodyStyle(context, fontSize: 13, color: c.mutedText),
-              ),
-              const SizedBox(height: 12),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: width >= 540 ? 3 : 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.35,
-                ),
-                itemCount: pads.length,
-                itemBuilder: (context, idx) {
-                  final (label, icon, tint, onTap) = pads[idx];
-                  return _SoundPad(
-                    label: label,
-                    icon: icon,
-                    color: tint,
-                    enabled: soundOn,
-                    onTap: onTap,
-                  );
-                },
-              ),
             ],
           ),
         ),
@@ -786,13 +794,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showModeSelection(BuildContext context, GameInfo game) {
-    final c = galleryColors(context);
     final cover = gameCoverColor(game.id);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: c.modalBarrier,
+      barrierColor: const Color(0xCC071214),
       builder: (sheetContext) {
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -804,93 +811,76 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
-                  border: Border.all(color: c.borderStrong, width: 1),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Bold colored tabletop cover strip
-                    Container(
-                      color: cover,
-                      padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
-                      child: Row(
-                        children: [
-                          GameVisual(gameId: game.id, size: 54, onPoster: true),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  game.title.toUpperCase(),
-                                  style: displayStyle(
-                                    context,
-                                    fontSize: 32,
-                                    color: const Color(0xFFF5F3EE),
-                                  ),
-                                ),
-                                Text(
-                                  game.description,
-                                  style: bodyStyle(
-                                    context,
-                                    fontSize: 12.5,
-                                    color: const Color(0xD9F5F3EE),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: Color(0xFFF5F3EE),
-                              size: 20,
-                            ),
-                            onPressed: () => Navigator.of(sheetContext).pop(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: ParchmentCard(
+                      padding: const EdgeInsets.fromLTRB(20, 34, 20, 20),
+                      child: SafeArea(
+                        top: false,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (game.supportsSinglePlayer &&
-                                game.supportsMultiplayer) ...[
-                              GlassButton(
-                                icon: const Icon(Icons.play_arrow_rounded),
-                                label: const Text('Play solo'),
-                                isPrimary: true,
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: cover,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: QuestColors.woodOutline,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: GameVisual(
+                                    gameId: game.id,
+                                    size: 46,
+                                    onPoster: true,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    game.description,
+                                    style: bodyStyle(
+                                      context,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: QuestColors.parchmentMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            if (game.supportsSinglePlayer) ...[
+                              QuestButton(
+                                label: 'Solo Campaign',
+                                icon: Icons.star_rounded,
+                                style: QuestButtonStyle.gold,
                                 onPressed: () {
                                   final nav = Navigator.of(context);
-                                  final net = Provider.of<NetworkManager>(
-                                    context,
-                                    listen: false,
-                                  );
                                   Navigator.of(sheetContext).pop();
-                                  net.stop();
-                                  nav.pushNamed(
-                                    game.route,
-                                    arguments: {'network': false, 'isSolo': true},
+                                  nav.push(
+                                    MaterialPageRoute(
+                                      builder: (_) => LevelSelectScreen(game: game),
+                                    ),
                                   );
                                 },
                               ),
                               const SizedBox(height: 10),
-                              GlassButton(
-                                icon: const Icon(Icons.devices_rounded),
-                                label: const Text('Pass & play'),
-                                isPrimary: false,
+                            ],
+                            if (game.supportsMultiplayer) ...[
+                              QuestButton(
+                                label: 'Pass & Play',
+                                icon: Icons.devices_rounded,
+                                style: QuestButtonStyle.green,
                                 onPressed: () {
                                   final nav = Navigator.of(context);
                                   final net = Provider.of<NetworkManager>(
@@ -906,81 +896,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                               ),
                               const SizedBox(height: 10),
-                              GlassButton(
-                                icon: const Icon(Icons.wifi_rounded),
-                                label: const Text('Local Wi-Fi (2 devices)'),
-                                isPrimary: false,
+                              QuestButton(
+                                label: 'Local Wi-Fi',
+                                icon: Icons.wifi_rounded,
+                                style: QuestButtonStyle.blue,
                                 onPressed: () {
                                   Navigator.of(sheetContext).pop();
                                   _showNetworkLobby(context, game);
                                 },
                               ),
                               const SizedBox(height: 10),
-                              GlassButton(
-                                icon: const Icon(Icons.public_rounded),
-                                label: const Text('Online multiplayer'),
-                                isPrimary: false,
+                              QuestButton(
+                                label: 'Online Match',
+                                icon: Icons.public_rounded,
+                                style: QuestButtonStyle.purple,
                                 onPressed: () {
                                   Navigator.of(sheetContext).pop();
                                   _showOnlineLobby(context, game);
-                                },
-                              ),
-                            ] else if (game.supportsMultiplayer) ...[
-                              GlassButton(
-                                icon: const Icon(Icons.devices_rounded),
-                                label: const Text('Pass & play'),
-                                isPrimary: true,
-                                onPressed: () {
-                                  final nav = Navigator.of(context);
-                                  final net = Provider.of<NetworkManager>(
-                                    context,
-                                    listen: false,
-                                  );
-                                  Navigator.of(sheetContext).pop();
-                                  net.stop();
-                                  nav.pushNamed(
-                                    game.route,
-                                    arguments: {'network': false, 'isSolo': false},
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                              GlassButton(
-                                icon: const Icon(Icons.wifi_rounded),
-                                label: const Text('Local Wi-Fi (2 devices)'),
-                                isPrimary: false,
-                                onPressed: () {
-                                  Navigator.of(sheetContext).pop();
-                                  _showNetworkLobby(context, game);
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                              GlassButton(
-                                icon: const Icon(Icons.public_rounded),
-                                label: const Text('Online multiplayer'),
-                                isPrimary: false,
-                                onPressed: () {
-                                  Navigator.of(sheetContext).pop();
-                                  _showOnlineLobby(context, game);
-                                },
-                              ),
-                            ] else ...[
-                              GlassButton(
-                                icon: const Icon(Icons.play_arrow_rounded),
-                                label: const Text('Play solo'),
-                                isPrimary: true,
-                                onPressed: () {
-                                  final nav = Navigator.of(context);
-                                  final net = Provider.of<NetworkManager>(
-                                    context,
-                                    listen: false,
-                                  );
-                                  Navigator.of(sheetContext).pop();
-                                  net.stop();
-                                  nav.pushNamed(
-                                    game.route,
-                                    arguments: {'network': false, 'isSolo': true},
-                                  );
                                 },
                               ),
                             ],
@@ -988,8 +920,24 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  RibbonBanner(
+                    text: game.title,
+                    color: cover,
+                    shadowColor: Color.lerp(cover, const Color(0xFF000000), 0.45)!,
+                    fontSize: 24,
+                  ),
+                  Positioned(
+                    right: -4,
+                    top: 6,
+                    child: QuestIconButton(
+                      icon: Icons.close_rounded,
+                      style: QuestButtonStyle.red,
+                      size: 34,
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1032,101 +980,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Compact 60px top header for the arcade launcher.
-class _ArcadeHeader extends StatelessWidget {
-  final bool soundEnabled;
-  final VoidCallback onToggleSound;
-  final VoidCallback onTapSearch;
-  final ThemeController? themeCtrl;
-
-  const _ArcadeHeader({
-    required this.soundEnabled,
-    required this.onToggleSound,
-    required this.onTapSearch,
-    required this.themeCtrl,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = galleryColors(context);
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: c.background,
-        border: Border(bottom: BorderSide(color: c.border, width: 1)),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
-          child: Row(
-            children: [
-              // Brass/Sage 3x3 arcade emblem
-              Container(
-                width: 30,
-                height: 30,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF295645),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(3, (r) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(3, (col) {
-                        final isMid = r == 1 && col == 1;
-                        return Container(
-                          width: 4,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: isMid
-                                ? const Color(0xFFE8B04B)
-                                : const Color(0xFFF5F3EE),
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                        );
-                      }),
-                    );
-                  }),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text('LAZY GAMES', style: displayStyle(context, fontSize: 28, height: 1.0)),
-              const Spacer(),
-              IconButton(
-                icon: Icon(Icons.search_rounded, size: 20, color: c.mutedText),
-                tooltip: 'Search games',
-                onPressed: onTapSearch,
-              ),
-              IconButton(
-                icon: Icon(
-                  soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                  size: 20,
-                  color: soundEnabled ? c.accent : c.mutedText,
-                ),
-                tooltip: soundEnabled ? 'Mute FX' : 'Enable FX',
-                onPressed: onToggleSound,
-              ),
-              if (themeCtrl != null) ...[
-                const SizedBox(width: 4),
-                EditorialLightSwitch(
-                  isDark: themeCtrl!.isDark,
-                  onToggle: themeCtrl!.toggle,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Full-width bold matte game-box poster hero with cycling spotlight & PLAY CTA.
-class _HeroGamePoster extends StatelessWidget {
+class _QuestHeroCard extends StatelessWidget {
   final GameInfo game;
+  final GameProgressRecord record;
   final int index;
   final int total;
   final bool compact;
@@ -1134,8 +990,9 @@ class _HeroGamePoster extends StatelessWidget {
   final VoidCallback onPrev;
   final VoidCallback onNext;
 
-  const _HeroGamePoster({
+  const _QuestHeroCard({
     required this.game,
+    required this.record,
     required this.index,
     required this.total,
     required this.compact,
@@ -1147,294 +1004,203 @@ class _HeroGamePoster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cover = gameCoverColor(game.id);
-    final darker = Color.lerp(cover, const Color(0xFF0A0A0D), 0.34)!;
+    final darker = Color.lerp(cover, const Color(0xFF0A0908), 0.35)!;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: AppTheme.calmCurve,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [cover, darker],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0x28FFFFFF), width: 1),
-      ),
-      child: Stack(
-        children: [
-          // Subtle diagonal tabletop grid texture
-          Positioned.fill(
-            child: CustomPaint(painter: _TabletopSheenPainter()),
+    return WoodPanel(
+      borderRadius: 24,
+      frameWidth: 8,
+      padding: EdgeInsets.zero,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [cover, darker],
           ),
-          Padding(
-            padding: EdgeInsets.all(compact ? 20 : 28),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        padding: EdgeInsets.all(compact ? 16 : 24),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          _PosterChip(
-                            label: 'FEATURED',
-                            bg: const Color(0xFFE8B04B),
-                            fg: const Color(0xFF141518),
-                          ),
-                          _PosterChip(
-                            label: game.supportsMultiplayer
-                                ? 'MULTIPLAYER'
-                                : game.category.toUpperCase(),
-                            bg: const Color(0x30FFFFFF),
-                            fg: const Color(0xFFF5F3EE),
-                          ),
-                        ],
+                      const _HeroPill(
+                        text: 'FEATURED',
+                        bg: QuestColors.btnGold,
+                        fg: QuestColors.parchmentInk,
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        game.title.toUpperCase(),
-                        style: displayStyle(
-                          context,
-                          fontSize: compact ? 42 : 58,
-                          color: const Color(0xFFF5F3EE),
-                          height: 0.90,
+                      if (game.supportsSinglePlayer)
+                        _HeroPill(
+                          text: 'STAGE ${record.unlockedLevel}/15 · ★ ${record.totalStars}',
+                          bg: const Color(0x45000000),
+                          fg: QuestColors.parchmentLight,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    game.title.toUpperCase(),
+                    style: displayStyle(
+                      context,
+                      fontSize: compact ? 38 : 54,
+                      color: const Color(0xFFFFF6E3),
+                      height: 0.90,
+                    ).copyWith(
+                      shadows: const [
+                        Shadow(
+                          color: QuestColors.woodOutline,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    game.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: bodyStyle(
+                      context,
+                      fontSize: compact ? 12.5 : 14,
+                      color: const Color(0xE8FFF6E3),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: compact ? 116 : 142,
+                        child: QuestButton(
+                          label: 'Play',
+                          icon: Icons.play_arrow_rounded,
+                          style: QuestButtonStyle.green,
+                          height: 42,
+                          fontSize: 22,
+                          onPressed: onPlay,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        game.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: bodyStyle(
-                          context,
-                          fontSize: compact ? 13.5 : 15,
-                          color: const Color(0xE0F5F3EE),
-                        ),
+                      const SizedBox(width: 8),
+                      QuestIconButton(
+                        icon: Icons.chevron_left_rounded,
+                        style: QuestButtonStyle.parchment,
+                        size: 36,
+                        onPressed: onPrev,
                       ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          GestureDetector(
-                            onTap: onPlay,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                                vertical: 11,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF5F3EE),
-                                borderRadius:
-                                    BorderRadius.circular(AppTheme.radiusPill),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 19,
-                                    color: Color(0xFF141518),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'PLAY',
-                                    style: bodyStyle(
-                                      context,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF141518),
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          _PosterArrowBtn(
-                            icon: Icons.chevron_left_rounded,
-                            onTap: onPrev,
-                          ),
-                          const SizedBox(width: 6),
-                          _PosterArrowBtn(
-                            icon: Icons.chevron_right_rounded,
-                            onTap: onNext,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      // Page indicator dots
-                      Row(
-                        children: List.generate(total, (i) {
-                          final active = i == index;
-                          return AnimatedContainer(
-                            duration: AppTheme.motionFast,
-                            margin: const EdgeInsets.only(right: 6),
-                            width: active ? 20 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? const Color(0xFFF5F3EE)
-                                  : const Color(0x55F5F3EE),
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          );
-                        }),
+                      const SizedBox(width: 4),
+                      QuestIconButton(
+                        icon: Icons.chevron_right_rounded,
+                        style: QuestButtonStyle.parchment,
+                        size: 36,
+                        onPressed: onNext,
                       ),
                     ],
                   ),
-                ),
-                SizedBox(width: compact ? 14 : 28),
-                GameVisual(
-                  gameId: game.id,
-                  size: compact ? 92 : 148,
-                  onPoster: true,
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: List.generate(total, (i) {
+                      final active = i == index;
+                      return AnimatedContainer(
+                        duration: AppTheme.motionFast,
+                        margin: const EdgeInsets.only(right: 5),
+                        width: active ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? QuestColors.starLit
+                              : const Color(0x66FFF6E3),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            SizedBox(width: compact ? 10 : 22),
+            GameVisual(
+              gameId: game.id,
+              size: compact ? 84 : 132,
+              onPoster: true,
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _PosterChip extends StatelessWidget {
-  final String label;
+class _HeroPill extends StatelessWidget {
+  final String text;
   final Color bg;
   final Color fg;
 
-  const _PosterChip({
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
+  const _HeroPill({required this.text, required this.bg, required this.fg});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0x55211008), width: 1.5),
       ),
       child: Text(
-        label,
+        text,
         style: monoStyle(
           context,
           fontSize: 9.5,
           fontWeight: FontWeight.w600,
           color: fg,
-          letterSpacing: 0.4,
         ),
       ),
     );
   }
 }
 
-class _PosterArrowBtn extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _PosterArrowBtn({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: const Color(0x28000000),
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0x45FFFFFF), width: 1),
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, size: 20, color: const Color(0xFFF5F3EE)),
-      ),
-    );
-  }
-}
-
-class _TabletopSheenPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = const Color(0x10FFFFFF)
-      ..strokeWidth = 1;
-    for (double x = -size.height; x < size.width + size.height; x += 38) {
-      canvas.drawLine(Offset(x, 0), Offset(x + size.height * 0.55, size.height), p);
-    }
-    canvas.drawCircle(
-      Offset(size.width * 0.85, size.height * 0.50),
-      size.height * 0.62,
-      Paint()..color = const Color(0x14FFFFFF),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TabletopSheenPainter old) => false;
-}
-
-class _ShelfHeader extends StatelessWidget {
+class _QuestShelfHeader extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final Color ribbonColor;
+  final Color ribbonShadow;
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  const _ShelfHeader({
+  const _QuestShelfHeader({
     required this.title,
-    required this.subtitle,
+    required this.ribbonColor,
+    required this.ribbonShadow,
     this.actionLabel,
     this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: displayStyle(context, fontSize: 28, height: 0.96)),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: bodyStyle(context, fontSize: 12.5, color: c.mutedText),
-                ),
-              ],
-            ),
+          RibbonBanner(
+            text: title,
+            color: ribbonColor,
+            shadowColor: ribbonShadow,
+            fontSize: 19,
           ),
+          const Spacer(),
           if (actionLabel != null && onAction != null)
-            TextButton(
+            QuestButton(
+              label: actionLabel!,
+              fullWidth: false,
+              height: 32,
+              fontSize: 15,
+              style: QuestButtonStyle.parchment,
               onPressed: onAction,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    actionLabel!,
-                    style: bodyStyle(
-                      context,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: c.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
-                ],
-              ),
             ),
         ],
       ),
@@ -1442,91 +1208,75 @@ class _ShelfHeader extends StatelessWidget {
   }
 }
 
-/// Wide horizontal tabletop poster card for the `PLAY TOGETHER` shelf.
-class _WideMultiplayerCard extends StatefulWidget {
+class _WideVersusCard extends StatelessWidget {
   final GameInfo game;
   final VoidCallback onTap;
 
-  const _WideMultiplayerCard({required this.game, required this.onTap});
-
-  @override
-  State<_WideMultiplayerCard> createState() => _WideMultiplayerCardState();
-}
-
-class _WideMultiplayerCardState extends State<_WideMultiplayerCard> {
-  bool _pressed = false;
+  const _WideVersusCard({required this.game, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final g = widget.game;
-    final cover = gameCoverColor(g.id);
-    final darker = Color.lerp(cover, const Color(0xFF0A0A0D), 0.28)!;
-
+    final cover = gameCoverColor(game.id);
     return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 90),
-        curve: AppTheme.calmCurve,
-        child: Container(
-          width: 268,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [cover, darker],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0x28FFFFFF), width: 1),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _PosterChip(
-                      label: g.supportsSinglePlayer ? '1–2 PLAYERS' : '2 PLAYERS',
-                      bg: const Color(0x2EFFFFFF),
-                      fg: const Color(0xFFF5F3EE),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          g.title.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: displayStyle(
-                            context,
-                            fontSize: 28,
-                            color: const Color(0xFFF5F3EE),
-                            height: 0.95,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Local · Wi-Fi · Online',
-                          style: bodyStyle(
-                            context,
-                            fontSize: 11.5,
-                            color: const Color(0xCCF5F3EE),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+      onTap: onTap,
+      child: SizedBox(
+        width: 266,
+        child: WoodPanel(
+          borderRadius: 18,
+          frameWidth: 6,
+          padding: EdgeInsets.zero,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [cover, Color.lerp(cover, const Color(0xFF0A0A0A), 0.3)!],
               ),
-              const SizedBox(width: 10),
-              GameVisual(gameId: g.id, size: 74, onPoster: true),
-            ],
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const _HeroPill(
+                        text: 'MULTIPLAYER',
+                        bg: QuestColors.btnGold,
+                        fg: QuestColors.parchmentInk,
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            game.title.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: displayStyle(
+                              context,
+                              fontSize: 26,
+                              color: const Color(0xFFFFF6E3),
+                            ),
+                          ),
+                          Text(
+                            'Local · Wi-Fi · Online',
+                            style: bodyStyle(
+                              context,
+                              fontSize: 11,
+                              color: const Color(0xDDFFF6E3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GameVisual(gameId: game.id, size: 68, onPoster: true),
+              ],
+            ),
           ),
         ),
       ),
@@ -1534,13 +1284,15 @@ class _WideMultiplayerCardState extends State<_WideMultiplayerCard> {
   }
 }
 
-class _PosterGrid extends StatelessWidget {
+class _QuestTileGrid extends StatelessWidget {
   final List<GameInfo> games;
+  final PlayerProgressProvider progress;
   final int crossAxisCount;
   final ValueChanged<GameInfo> onTap;
 
-  const _PosterGrid({
+  const _QuestTileGrid({
     required this.games,
+    required this.progress,
     required this.crossAxisCount,
     required this.onTap,
   });
@@ -1554,148 +1306,171 @@ class _PosterGrid extends StatelessWidget {
         crossAxisCount: crossAxisCount,
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        childAspectRatio: crossAxisCount >= 4 ? 0.86 : 0.84,
+        childAspectRatio: crossAxisCount >= 4 ? 0.80 : 0.78,
       ),
       itemCount: games.length,
       itemBuilder: (context, idx) {
         final g = games[idx];
-        return _ArcadeTileCard(game: g, onTap: () => onTap(g));
+        return _QuestGameCard(
+          game: g,
+          record: progress.recordFor(g.id),
+          onTap: () => onTap(g),
+        );
       },
     );
   }
 }
 
-/// Iconic matte game-box poster tile (colored artwork top + crisp caption deck).
-class _ArcadeTileCard extends StatefulWidget {
+/// Framed wooden & parchment game card showing real earned stars & stage progress!
+class _QuestGameCard extends StatefulWidget {
   final GameInfo game;
+  final GameProgressRecord record;
   final VoidCallback onTap;
 
-  const _ArcadeTileCard({required this.game, required this.onTap});
+  const _QuestGameCard({
+    required this.game,
+    required this.record,
+    required this.onTap,
+  });
 
   @override
-  State<_ArcadeTileCard> createState() => _ArcadeTileCardState();
+  State<_QuestGameCard> createState() => _QuestGameCardState();
 }
 
-class _ArcadeTileCardState extends State<_ArcadeTileCard> {
-  bool _hovered = false;
+class _QuestGameCardState extends State<_QuestGameCard> {
   bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
     final g = widget.game;
+    final rec = widget.record;
     final cover = gameCoverColor(g.id);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _pressed ? 0.96 : (_hovered ? 1.015 : 1.0),
-          duration: const Duration(milliseconds: 110),
-          curve: AppTheme.calmCurve,
-          child: AnimatedContainer(
-            duration: AppTheme.motionFast,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-              border: Border.all(
-                color: _hovered ? c.accent.withValues(alpha: 0.7) : c.border,
-                width: 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Colored matte tabletop box artwork top
-                Expanded(
-                  flex: 6,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          cover,
-                          Color.lerp(cover, const Color(0xFF0A0A0D), 0.25)!,
-                        ],
-                      ),
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 70),
+        transform: Matrix4.translationValues(0, _pressed ? 3 : 0, 0),
+        child: WoodPanel(
+          borderRadius: 18,
+          frameWidth: 5,
+          padding: EdgeInsets.zero,
+          wellColor: QuestColors.parchmentBase,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Colored artwork lid
+              Expanded(
+                flex: 6,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [cover, Color.lerp(cover, const Color(0xFF0A0A0A), 0.25)!],
                     ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: GameVisual(
-                            gameId: g.id,
-                            size: 68,
-                            onPoster: true,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                  ),
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: GameVisual(gameId: g.id, size: 62, onPoster: true),
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0x55000000),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            g.supportsMultiplayer
+                                ? 'VS'
+                                : 'LVL ${rec.unlockedLevel}',
+                            style: monoStyle(
+                              context,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w600,
+                              color: QuestColors.starLit,
+                            ),
                           ),
                         ),
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Warm parchment caption deck with real star tally
+              Expanded(
+                flex: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [QuestColors.parchmentLight, QuestColors.parchmentBase],
+                    ),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        g.title.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: displayStyle(
+                          context,
+                          fontSize: 21,
+                          color: QuestColors.parchmentInk,
+                          height: 0.96,
+                        ),
+                      ),
+                      if (g.supportsSinglePlayer)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: QuestColors.starLit,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x38000000),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              g.supportsMultiplayer ? 'Multi' : 'Solo',
+                            const SizedBox(width: 3),
+                            Text(
+                              '${rec.totalStars}/${rec.maxStars}',
                               style: monoStyle(
                                 context,
-                                fontSize: 8.5,
-                                color: const Color(0xFFF5F3EE),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: QuestColors.parchmentInk,
                               ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Caption footer deck
-                Expanded(
-                  flex: 4,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
+                          ],
+                        )
+                      else
                         Text(
-                          g.title.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: displayStyle(context, fontSize: 22, height: 0.96),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          g.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: bodyStyle(
+                          '${rec.wins} wins',
+                          style: monoStyle(
                             context,
-                            fontSize: 11.5,
-                            color: c.mutedText,
-                            height: 1.3,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: QuestColors.parchmentMuted,
                           ),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1703,15 +1478,14 @@ class _ArcadeTileCardState extends State<_ArcadeTileCard> {
   }
 }
 
-/// Direct-launch multiplayer card on the `Multi` tab.
-class _MultiplayerLaunchCard extends StatelessWidget {
+class _VersusLaunchWoodCard extends StatelessWidget {
   final GameInfo game;
   final VoidCallback onPassAndPlay;
   final VoidCallback onWifi;
   final VoidCallback onOnline;
   final VoidCallback? onSolo;
 
-  const _MultiplayerLaunchCard({
+  const _VersusLaunchWoodCard({
     required this.game,
     required this.onPassAndPlay,
     required this.onWifi,
@@ -1721,25 +1495,24 @@ class _MultiplayerLaunchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
     final cover = gameCoverColor(game.id);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.border, width: 1),
-      ),
+    return WoodPanel(
+      borderRadius: 20,
+      frameWidth: 6,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: cover,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cover,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+            ),
             child: Row(
               children: [
-                GameVisual(gameId: game.id, size: 58, onPoster: true),
-                const SizedBox(width: 14),
+                GameVisual(gameId: game.id, size: 54, onPoster: true),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1748,16 +1521,16 @@ class _MultiplayerLaunchCard extends StatelessWidget {
                         game.title.toUpperCase(),
                         style: displayStyle(
                           context,
-                          fontSize: 30,
-                          color: const Color(0xFFF5F3EE),
+                          fontSize: 28,
+                          color: const Color(0xFFFFF6E3),
                         ),
                       ),
                       Text(
                         game.description,
                         style: bodyStyle(
                           context,
-                          fontSize: 12.5,
-                          color: const Color(0xDDF5F3EE),
+                          fontSize: 12,
+                          color: const Color(0xDDFFF6E3),
                         ),
                       ),
                     ],
@@ -1767,32 +1540,47 @@ class _MultiplayerLaunchCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _ActionModeChip(
+                QuestButton(
+                  label: 'Pass & Play',
                   icon: Icons.devices_rounded,
-                  label: 'Pass & play',
-                  primary: true,
-                  onTap: onPassAndPlay,
+                  style: QuestButtonStyle.green,
+                  fullWidth: false,
+                  height: 36,
+                  fontSize: 15,
+                  onPressed: onPassAndPlay,
                 ),
-                _ActionModeChip(
+                QuestButton(
+                  label: 'Wi-Fi',
                   icon: Icons.wifi_rounded,
-                  label: 'Local Wi-Fi',
-                  onTap: onWifi,
+                  style: QuestButtonStyle.blue,
+                  fullWidth: false,
+                  height: 36,
+                  fontSize: 15,
+                  onPressed: onWifi,
                 ),
-                _ActionModeChip(
-                  icon: Icons.public_rounded,
+                QuestButton(
                   label: 'Online',
-                  onTap: onOnline,
+                  icon: Icons.public_rounded,
+                  style: QuestButtonStyle.purple,
+                  fullWidth: false,
+                  height: 36,
+                  fontSize: 15,
+                  onPressed: onOnline,
                 ),
                 if (onSolo != null)
-                  _ActionModeChip(
-                    icon: Icons.person_outline_rounded,
-                    label: 'Solo',
-                    onTap: onSolo!,
+                  QuestButton(
+                    label: 'Levels',
+                    icon: Icons.star_rounded,
+                    style: QuestButtonStyle.gold,
+                    fullWidth: false,
+                    height: 36,
+                    fontSize: 15,
+                    onPressed: onSolo,
                   ),
               ],
             ),
@@ -1803,254 +1591,160 @@ class _MultiplayerLaunchCard extends StatelessWidget {
   }
 }
 
-class _ActionModeChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool primary;
-  final VoidCallback onTap;
+/// Chunky wooden bottom navigation dock: Play • Multi • Games • Shop • Codex.
+class _QuestBottomDock extends StatelessWidget {
+  final _HubTab activeTab;
+  final bool canSpin;
+  final ValueChanged<_HubTab> onSelectTab;
+  final VoidCallback onOpenShop;
+  final VoidCallback onOpenCodex;
 
-  const _ActionModeChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.primary = false,
+  const _QuestBottomDock({
+    required this.activeTab,
+    required this.canSpin,
+    required this.onSelectTab,
+    required this.onOpenShop,
+    required this.onOpenCodex,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: primary ? c.bone : c.surfaceRaised,
-          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-          border: Border.all(color: primary ? c.bone : c.borderStrong, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: primary ? c.boneInk : c.bone),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: bodyStyle(
-                context,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: primary ? c.boneInk : c.bone,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String state;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _ToggleTile({
-    required this.icon,
-    required this.title,
-    required this.state,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = galleryColors(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: AppTheme.motionFast,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: active ? c.accentSoft : c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: active ? c.accent : c.border,
-            width: active ? 1.5 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 22, color: active ? c.accent : c.mutedText),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: bodyStyle(
-                context,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: c.bone,
-              ),
-            ),
-            Text(
-              state,
-              style: monoStyle(
-                context,
-                fontSize: 10.5,
-                color: active ? c.accent : c.mutedText,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SoundPad extends StatefulWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _SoundPad({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  State<_SoundPad> createState() => _SoundPadState();
-}
-
-class _SoundPadState extends State<_SoundPad> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _pressed = true);
-        widget.onTap();
-      },
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1.0,
-        duration: const Duration(milliseconds: 90),
-        curve: AppTheme.calmCurve,
-        child: AnimatedOpacity(
-          duration: AppTheme.motionFast,
-          opacity: widget.enabled ? 1.0 : 0.45,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: widget.color,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _pressed ? const Color(0xFFF5F3EE) : const Color(0x28FFFFFF),
-                width: _pressed ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(widget.icon, size: 22, color: const Color(0xFFF5F3EE)),
-                Text(
-                  widget.label.toUpperCase(),
-                  style: displayStyle(
-                    context,
-                    fontSize: 24,
-                    color: const Color(0xFFF5F3EE),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Floating pill bottom navigation dock — clean arcade launcher ergonomics.
-class _FloatingArcadeDock extends StatelessWidget {
-  final _ArcadeTab active;
-  final ValueChanged<_ArcadeTab> onSelect;
-
-  const _FloatingArcadeDock({required this.active, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = galleryColors(context);
-    const items = [
-      (_ArcadeTab.discover, 'Discover', Icons.explore_rounded),
-      (_ArcadeTab.multi, 'Multi', Icons.people_rounded),
-      (_ArcadeTab.solo, 'Games', Icons.grid_view_rounded),
-      (_ArcadeTab.sound, 'FX', Icons.graphic_eq_rounded),
-    ];
-
     return Container(
-      padding: const EdgeInsets.all(5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-        border: Border.all(color: c.borderStrong, width: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [QuestColors.woodBase, QuestColors.woodDark],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: QuestColors.woodOutline, width: 2.5),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x52000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
+            color: Color(0x70000000),
+            offset: Offset(0, 6),
+            blurRadius: 16,
           ),
         ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: items.map((item) {
-          final (tab, label, icon) = item;
-          final isActive = active == tab;
-          return GestureDetector(
-            onTap: () => onSelect(tab),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: AppTheme.calmCurve,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: isActive ? c.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: isActive ? const Color(0xFF121316) : c.mutedText,
+        children: [
+          _DockBtn(
+            icon: Icons.home_rounded,
+            label: 'Play',
+            active: activeTab == _HubTab.play,
+            onTap: () => onSelectTab(_HubTab.play),
+          ),
+          _DockBtn(
+            icon: Icons.people_rounded,
+            label: 'Multi',
+            active: activeTab == _HubTab.multi,
+            onTap: () => onSelectTab(_HubTab.multi),
+          ),
+          _DockBtn(
+            icon: Icons.grid_view_rounded,
+            label: 'Games',
+            active: activeTab == _HubTab.games,
+            onTap: () => onSelectTab(_HubTab.games),
+          ),
+          _DockBtn(
+            icon: Icons.storefront_rounded,
+            label: 'Shop',
+            active: false,
+            onTap: onOpenShop,
+          ),
+          _DockBtn(
+            icon: Icons.menu_book_rounded,
+            label: 'Codex',
+            active: false,
+            dot: canSpin,
+            onTap: onOpenCodex,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DockBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final bool dot;
+  final VoidCallback onTap;
+
+  const _DockBtn({
+    required this.icon,
+    required this.label,
+    required this.active,
+    this.dot = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: active
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [QuestColors.btnGoldLight, QuestColors.btnGold],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(13),
+          border: active
+              ? Border.all(color: QuestColors.woodOutline, width: 1.5)
+              : null,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: active
+                      ? QuestColors.parchmentInk
+                      : QuestColors.parchmentLight,
+                ),
+                Text(
+                  label.toUpperCase(),
+                  style: displayStyle(
+                    context,
+                    fontSize: 12.5,
+                    color: active
+                        ? QuestColors.parchmentInk
+                        : QuestColors.parchmentLight,
+                    height: 1.0,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: bodyStyle(
-                      context,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isActive ? const Color(0xFF121316) : c.mutedText,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          );
-        }).toList(),
+            if (dot)
+              Positioned(
+                right: -4,
+                top: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: QuestColors.badgeRed,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -2111,187 +1805,136 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
-              border: Border.all(color: c.borderStrong, width: 1),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: c.surfaceRaised,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(Icons.wifi_rounded, color: c.accent, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Local Wi-Fi · ${widget.game.title}',
-                                style: bodyStyle(
-                                  context,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.bone,
-                                ),
-                              ),
-                              Text(
-                                'Connect two devices on the same network',
-                                style: bodyStyle(
-                                  context,
-                                  fontSize: 12,
-                                  color: c.mutedText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: c.mutedText,
-                            size: 20,
-                          ),
-                          onPressed: () async {
-                            await netManager.stop();
-                            if (context.mounted) Navigator.pop(context);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Divider(color: c.border, thickness: 1),
-                    const SizedBox(height: 18),
-                    if (netManager.role == NetworkRole.none && !_showJoinInput) ...[
-                      Row(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: ParchmentCard(
+                  padding: const EdgeInsets.fromLTRB(20, 34, 20, 20),
+                  child: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: _ChoiceCard(
+                          if (netManager.role == NetworkRole.none &&
+                              !_showJoinInput) ...[
+                            QuestButton(
+                              label: kIsWeb ? 'Host (Mobile Only)' : 'Host Game',
                               icon: Icons.dns_outlined,
-                              title: 'Host game',
-                              subtitle: kIsWeb ? 'Mobile only' : 'Port 4040',
-                              enabled: !kIsWeb,
-                              onTap: kIsWeb ? null : () => netManager.hostGame(4040),
+                              style: QuestButtonStyle.gold,
+                              onPressed: kIsWeb
+                                  ? null
+                                  : () => netManager.hostGame(4040),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _ChoiceCard(
+                            const SizedBox(height: 10),
+                            QuestButton(
+                              label: 'Join Game',
                               icon: Icons.wifi_find_rounded,
-                              title: 'Join game',
-                              subtitle: 'Enter host IP',
-                              enabled: true,
-                              onTap: () => setState(() => _showJoinInput = true),
+                              style: QuestButtonStyle.green,
+                              onPressed: () =>
+                                  setState(() => _showJoinInput = true),
                             ),
-                          ),
-                        ],
-                      ),
-                    ] else if (netManager.role == NetworkRole.host) ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: c.background,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                          border: Border.all(color: c.border, width: 1),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
+                          ] else if (netManager.role == NetworkRole.host) ...[
                             const AppProgressBar(
                               value: null,
                               label: 'Waiting for opponent',
                             ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Local IP: ${netManager.localIp ?? 'Fetching...'}',
+                              textAlign: TextAlign.center,
+                              style: monoStyle(
+                                context,
+                                fontSize: 13,
+                                color: QuestColors.parchmentInk,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             const SizedBox(height: 14),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Local IP',
-                                  style: bodyStyle(
-                                    context,
-                                    fontSize: 13,
-                                    color: c.mutedText,
-                                  ),
+                            QuestButton(
+                              label: 'Cancel Hosting',
+                              style: QuestButtonStyle.red,
+                              onPressed: () => netManager.stop(),
+                            ),
+                          ] else ...[
+                            if (netManager.isSearching) ...[
+                              const AppProgressBar(
+                                value: null,
+                                label: 'Connecting to host',
+                              ),
+                            ] else ...[
+                              TextField(
+                                controller: _ipController,
+                                style: monoStyle(
+                                  context,
+                                  fontSize: 14,
+                                  color: c.bone,
                                 ),
-                                Text(
-                                  netManager.localIp ?? 'Fetching...',
-                                  style: monoStyle(
-                                    context,
-                                    fontSize: 14,
-                                    color: c.accent,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Host IP address',
+                                  hintText: '192.168.1.100',
                                 ),
-                              ],
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                    RegExp(r'[0-9\.\:]'),
+                                  ),
+                                ],
+                                onSubmitted: (val) =>
+                                    _connect(context, netManager, val),
+                              ),
+                              const SizedBox(height: 12),
+                              QuestButton(
+                                label: 'Connect',
+                                style: QuestButtonStyle.green,
+                                onPressed: () => _connect(
+                                  context,
+                                  netManager,
+                                  _ipController.text,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            QuestButton(
+                              label: 'Back',
+                              style: QuestButtonStyle.parchment,
+                              onPressed: () async {
+                                await netManager.stop();
+                                setState(() => _showJoinInput = false);
+                              },
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                      const SizedBox(height: 14),
-                      GlassButton(
-                        isPrimary: false,
-                        color: c.playerB,
-                        label: const Text('Cancel hosting'),
-                        onPressed: () => netManager.stop(),
-                      ),
-                    ] else ...[
-                      if (netManager.isSearching) ...[
-                        const AppProgressBar(
-                          value: null,
-                          label: 'Connecting to host',
-                        ),
-                        const SizedBox(height: 12),
-                      ] else ...[
-                        TextField(
-                          controller: _ipController,
-                          style: monoStyle(context, fontSize: 14, color: c.bone),
-                          decoration: const InputDecoration(
-                            labelText: 'Host IP address',
-                            hintText: '192.168.1.100',
-                          ),
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[0-9\.\:]')),
-                          ],
-                          onSubmitted: (val) => _connect(context, netManager, val),
-                        ),
-                        const SizedBox(height: 12),
-                        GlassButton(
-                          isPrimary: true,
-                          label: const Text('Connect'),
-                          onPressed: () =>
-                              _connect(context, netManager, _ipController.text),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () async {
-                          await netManager.stop();
-                          setState(() => _showJoinInput = false);
-                        },
-                        child: const Text('Back'),
-                      ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+              RibbonBanner(
+                text: 'LOCAL WI-FI',
+                color: QuestColors.btnBlue,
+                shadowColor: QuestColors.btnBlueLip,
+                fontSize: 22,
+              ),
+              Positioned(
+                right: -4,
+                top: 6,
+                child: QuestIconButton(
+                  icon: Icons.close_rounded,
+                  style: QuestButtonStyle.red,
+                  size: 34,
+                  onPressed: () async {
+                    await netManager.stop();
+                    if (context.mounted) Navigator.pop(context);
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2310,65 +1953,5 @@ class _NetworkLobbySheetState extends State<NetworkLobbySheet> {
     } catch (e) {
       if (context.mounted) AppSnackBar.showError(context, 'Failed to connect: $e');
     }
-  }
-}
-
-class _ChoiceCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool enabled;
-  final VoidCallback? onTap;
-
-  const _ChoiceCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.enabled,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = galleryColors(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.4,
-        child: Container(
-          height: 98,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: c.background,
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            border: Border.all(
-              color: enabled ? c.borderStrong : c.border,
-              width: 1,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: c.accent, size: 22),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: bodyStyle(
-                  context,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: c.bone,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: monoStyle(context, fontSize: 10, color: c.mutedText),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

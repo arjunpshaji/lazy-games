@@ -163,13 +163,33 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                                 child: AnimatedContainer(
                                   duration: AppTheme.motionFast,
                                   decoration: BoxDecoration(
-                                    color: bg,
-                                    borderRadius: BorderRadius.circular(
-                                        AppTheme.radiusChip),
+                                    gradient: val == 0
+                                        ? null
+                                        : LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Color.lerp(bg, const Color(0xFFFFFFFF), 0.22)!,
+                                              bg,
+                                            ],
+                                          ),
+                                    color: val == 0 ? QuestColors.wellInner : null,
+                                    borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: val == 0 ? c.border : bg,
-                                      width: 1,
+                                      color: val == 0
+                                          ? const Color(0x44000000)
+                                          : QuestColors.woodOutline,
+                                      width: val == 0 ? 1.5 : 2,
                                     ),
+                                    boxShadow: val == 0
+                                        ? null
+                                        : [
+                                            BoxShadow(
+                                              color: Color.lerp(bg, const Color(0xFF000000), 0.42)!,
+                                              offset: const Offset(0, 3),
+                                              blurRadius: 0,
+                                            ),
+                                          ],
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(

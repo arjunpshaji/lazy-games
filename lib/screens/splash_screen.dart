@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lazy_games/theme/app_theme.dart';
-import 'package:lazy_games/widgets/app_progress_bar.dart';
-import 'package:lazy_games/widgets/precision_background.dart';
+import 'package:lazy_games/widgets/quest_ui/quest_frame.dart';
+import 'package:lazy_games/widgets/quest_ui/quest_progress_bar.dart';
 
-/// Clean modern splash screen inheriting the portfolio palette & fonts.
+/// Phase 2 Splash Screen: Forest-teal diamond backdrop, carved walnut crest,
+/// golden ribbon subtitle, and chunky golden loading bar.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -21,9 +22,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   int _stepIndex = 0;
   static const List<(double, String)> _bootSteps = [
-    (0.32, 'Starting audio'),
-    (0.68, 'Loading 13 games'),
-    (1.0, 'Ready'),
+    (0.32, 'Polishing game boards'),
+    (0.70, 'Loading 13 games & stages'),
+    (1.0, 'Ready to play!'),
   ];
 
   @override
@@ -64,78 +65,97 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final c = galleryColors(context);
     final (progress, statusText) = _bootSteps[_stepIndex];
 
     return Scaffold(
-      backgroundColor: c.background,
+      backgroundColor: QuestColors.canvasTeal,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const PrecisionBackground(),
+          const DiamondPatternBackground(),
           SafeArea(
             child: Center(
               child: FadeTransition(
                 opacity: _fade,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 320),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Minimal 3x3 arcade emblem
-                        Container(
-                          width: 68,
-                          height: 68,
+                        // Carved walnut 3x3 crest
+                        WoodPanel(
+                          borderRadius: 22,
+                          frameWidth: 7,
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF295645),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: c.borderStrong, width: 1),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: List.generate(3, (row) {
-                              return Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: List.generate(3, (col) {
-                                  final isAccent = row == 1 && col == 1;
-                                  final isDim = (row + col).isOdd;
-                                  return Container(
-                                    width: 10,
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      color: isAccent
-                                          ? c.accent
-                                          : isDim
-                                              ? const Color(0x45FFFFFF)
-                                              : const Color(0xFFF5F3EE),
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                  );
-                                }),
-                              );
-                            }),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: List.generate(3, (row) {
+                                return Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: List.generate(3, (col) {
+                                    final isCenter = row == 1 && col == 1;
+                                    final isDim = (row + col).isOdd;
+                                    return Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: isCenter
+                                            ? QuestColors.starLit
+                                            : isDim
+                                                ? const Color(0xFF4B6C63)
+                                                : QuestColors.parchmentLight,
+                                        borderRadius: BorderRadius.circular(3.5),
+                                        border: Border.all(
+                                          color: QuestColors.woodOutline,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                );
+                              }),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 18),
                         Text(
                           'LAZY GAMES',
-                          style: displayStyle(context, fontSize: 44, letterSpacing: 0.3),
+                          style: displayStyle(
+                            context,
+                            fontSize: 48,
+                            color: QuestColors.parchmentLight,
+                            letterSpacing: 0.6,
+                          ).copyWith(
+                            shadows: const [
+                              Shadow(
+                                color: QuestColors.woodOutline,
+                                offset: Offset(0, 4),
+                                blurRadius: 0,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tabletop & puzzle arcade',
-                          style: bodyStyle(context, color: c.mutedText),
+                        const SizedBox(height: 8),
+                        const RibbonBanner(
+                          text: 'QUEST & ARCADE',
+                          color: QuestColors.ribbonRed,
+                          shadowColor: QuestColors.ribbonRedDark,
+                          fontSize: 18,
                         ),
-                        const SizedBox(height: 36),
-                        AppProgressBar(
+                        const SizedBox(height: 30),
+                        QuestProgressBar(
                           value: progress,
                           label: statusText,
-                          showPercent: true,
-                          color: progress >= 1.0 ? c.success : c.accent,
-                          height: 4,
+                          trailingText: '${(progress * 100).round()}%',
+                          fillColor: progress >= 1.0
+                              ? QuestColors.btnGreen
+                              : QuestColors.btnGold,
+                          height: 18,
                         ),
                       ],
                     ),
