@@ -159,13 +159,33 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
                                           child: AnimatedContainer(
                                             duration: AppTheme.motionFast,
                                             decoration: BoxDecoration(
-                                              color: isCorrect ? c.bone : c.surfaceRaised,
-                                              borderRadius: BorderRadius.circular(
-                                                  AppTheme.radiusChip),
-                                              border: Border.all(
-                                                color: isCorrect ? c.bone : c.borderStrong,
-                                                width: 1,
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: isCorrect
+                                                    ? const [
+                                                        QuestColors.btnGoldLight,
+                                                        QuestColors.btnGold,
+                                                      ]
+                                                    : const [
+                                                        QuestColors.parchmentLight,
+                                                        QuestColors.parchmentBase,
+                                                      ],
                                               ),
+                                              borderRadius: BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: QuestColors.woodOutline,
+                                                width: 2,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: isCorrect
+                                                      ? QuestColors.btnGoldLip
+                                                      : QuestColors.parchmentEdge,
+                                                  offset: const Offset(0, 3),
+                                                  blurRadius: 0,
+                                                ),
+                                              ],
                                             ),
                                             alignment: Alignment.center,
                                             child: Text(
@@ -173,7 +193,7 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
                                               style: displayStyle(
                                                 context,
                                                 fontSize: 34,
-                                                color: isCorrect ? c.boneInk : c.bone,
+                                                color: QuestColors.parchmentInk,
                                                 height: 1.0,
                                               ),
                                             ),

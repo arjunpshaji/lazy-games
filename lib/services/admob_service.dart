@@ -38,6 +38,9 @@ class AdMobService {
   // Future to track the active load progress
   Future<void>? _loadFuture;
   bool _isLoading = false;
+  int _retryAttempt = 0;
+  static const int _maxRetryAttempts = 5;
+  Timer? _retryTimer;
 
   // ── Initialization ────────────────────────────────────────────────────────
   Future<void> initialize() async {
@@ -46,16 +49,21 @@ class AdMobService {
       await MobileAds.instance.initialize();
       _initialized = true;
       debugPrint('[AdMobService] Initialized');
-      // Pre-load the first ad immediately on startup
-      loadRewardedAd();
+      // Pre-load the first ad in the background
+      unawaited(loadRewardedAd());
     } catch (e) {
       debugPrint('[AdMobService] Init error: $e');
     }
   }
 
   // ── Ad Loading ────────────────────────────────────────────────────────────
-  Future<void> loadRewardedAd() async {
+  Future<void> loadRewardedAd({bool resetBackoff = false}) async {
     if (kIsWeb || !_initialized) return;
+    if (resetBackoff) {
+      _retryAttempt = 0;
+      _retryTimer?.cancel();
+      _retryTimer = null;
+    }
     if (AdFreeService.instance.isAdFreeCached) {
       debugPrint('[AdMobService] Skip loading: User is ad-free');
       return;
@@ -76,6 +84,9 @@ class AdMobService {
             _rewardedAd = ad;
             _isLoading = false;
             _loadFuture = null;
+            _retryAttempt = 0;
+            _retryTimer?.cancel();
+            _retryTimer = null;
             debugPrint('[AdMobService] Rewarded ad loaded');
             completer.complete();
           },
@@ -85,10 +96,16 @@ class AdMobService {
             _loadFuture = null;
             debugPrint('[AdMobService] Load failed: ${error.message}');
             completer.complete();
-            // Retry loading after a delay (e.g. 5 seconds) to avoid spamming requests
-            Future.delayed(const Duration(seconds: 5), () {
-              loadRewardedAd();
-            });
+            // Exponential backoff capped at _maxRetryAttempts to avoid spawning
+            // WebView processes infinitely when offline or without JavascriptEngine.
+            if (_retryAttempt < _maxRetryAttempts) {
+              final delaySeconds = 10 * (1 << _retryAttempt);
+              _retryAttempt++;
+              _retryTimer?.cancel();
+              _retryTimer = Timer(Duration(seconds: delaySeconds), () {
+                loadRewardedAd();
+              });
+            }
           },
         ),
       );
@@ -126,7 +143,7 @@ class AdMobService {
       if (_loadFuture != null) {
         await _loadFuture;
       } else {
-        await loadRewardedAd();
+        await loadRewardedAd(resetBackoff: true);
         if (_loadFuture != null) {
           await _loadFuture;
         }

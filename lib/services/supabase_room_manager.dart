@@ -270,6 +270,8 @@ class SupabaseRoomManager extends ChangeNotifier {
     }
   }
 
+  bool _disposed = false;
+
   // ── Internal helpers ──────────────────────────────────────────────────────
   Future<void> _reset() async {
     _isConnected = false;
@@ -286,7 +288,9 @@ class SupabaseRoomManager extends ChangeNotifier {
     } catch (_) {}
     _channel = null;
 
-    notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   static String _generateCode() {
@@ -297,6 +301,7 @@ class SupabaseRoomManager extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _reset();
     super.dispose();
   }
