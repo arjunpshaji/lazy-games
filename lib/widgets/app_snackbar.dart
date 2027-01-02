@@ -33,7 +33,7 @@ class AppSnackBar {
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
         duration: const Duration(seconds: 3),
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

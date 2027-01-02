@@ -211,13 +211,13 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
   String _syncLabel(CloudSyncStatus s) {
     switch (s) {
       case CloudSyncStatus.synced:
-        return 'Cloud synced';
+        return 'Synced';
       case CloudSyncStatus.syncing:
         return 'Syncing...';
       case CloudSyncStatus.error:
-        return 'Offline cache';
+        return 'Offline';
       case CloudSyncStatus.local:
-        return 'Local save';
+        return 'Local';
     }
   }
 
@@ -245,7 +245,7 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
                       children: [
                         Expanded(
                           child: QuestButton(
-                            label: 'Profile & Avatar',
+                            label: 'Profile',
                             style: _tab == 0
                                 ? QuestButtonStyle.gold
                                 : QuestButtonStyle.parchment,
@@ -257,7 +257,7 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: QuestButton(
-                            label: 'Account & Sync',
+                            label: 'Account',
                             style: _tab == 1
                                 ? QuestButtonStyle.gold
                                 : QuestButtonStyle.parchment,
@@ -347,13 +347,17 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
                         color: syncColor,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        'LVL ${progress.playerLevel} · ${_syncLabel(progress.syncStatus)}',
-                        style: monoStyle(
-                          context,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: syncColor,
+                      Flexible(
+                        child: Text(
+                          'LVL ${progress.playerLevel} · ${_syncLabel(progress.syncStatus)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: monoStyle(
+                            context,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: syncColor,
+                          ),
                         ),
                       ),
                     ],
@@ -496,7 +500,7 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
                       ),
                     ),
                     Text(
-                      supa.currentEmail ?? 'Synced via anonymous cloud ID',
+                      supa.currentEmail ?? 'Guest cloud save',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: bodyStyle(
@@ -549,7 +553,7 @@ class _ProfileAccountModalState extends State<ProfileAccountModal> {
         if (!linked) ...[
           // Social / Platform Sign-In buttons
           QuestButton(
-            label: 'Continue with Google',
+            label: 'Sign in with Google',
             icon: Icons.g_mobiledata_rounded,
             style: QuestButtonStyle.blue,
             height: 44,

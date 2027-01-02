@@ -87,80 +87,93 @@ class ShopModal extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        children: kShopPowerUps.map((item) {
-                          final canBuy = progress.coins >= item.cost;
-                          return Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: ParchmentCard(
-                                padding: const EdgeInsets.all(10),
-                                borderRadius: 12,
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: item.color,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: QuestColors.woodOutline,
-                                          width: 1.5,
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: kShopPowerUps.map((item) {
+                            final canBuy = progress.coins >= item.cost;
+                            return Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: ParchmentCard(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 10,
+                                  ),
+                                  borderRadius: 12,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: item.color,
+                                              borderRadius: BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: QuestColors.woodOutline,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              item.icon,
+                                              color: const Color(0xFFFFFFFF),
+                                              size: 22,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            item.title,
+                                            textAlign: TextAlign.center,
+                                            style: displayStyle(
+                                              context,
+                                              fontSize: 16,
+                                              color: QuestColors.parchmentInk,
+                                            ),
+                                          ),
+                                          Text(
+                                            item.subtitle,
+                                            textAlign: TextAlign.center,
+                                            style: bodyStyle(
+                                              context,
+                                              fontSize: 10,
+                                              color: QuestColors.parchmentMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: QuestButton(
+                                          label: '${item.cost}',
+                                          icon: Icons.monetization_on_rounded,
+                                          style: canBuy
+                                              ? QuestButtonStyle.gold
+                                              : QuestButtonStyle.parchment,
+                                          height: 32,
+                                          fontSize: 15,
+                                          onPressed: canBuy
+                                              ? () {
+                                                  if (progress.buyPowerUp(item)) {
+                                                    AudioService.instance.wordFound();
+                                                    AppSnackBar.showSuccess(
+                                                      context,
+                                                      '${item.title} added!',
+                                                    );
+                                                  }
+                                                }
+                                              : null,
                                         ),
                                       ),
-                                      child: Icon(
-                                        item.icon,
-                                        color: const Color(0xFFFFFFFF),
-                                        size: 22,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      item.title,
-                                      textAlign: TextAlign.center,
-                                      style: displayStyle(
-                                        context,
-                                        fontSize: 16,
-                                        color: QuestColors.parchmentInk,
-                                      ),
-                                    ),
-                                    Text(
-                                      item.subtitle,
-                                      textAlign: TextAlign.center,
-                                      style: bodyStyle(
-                                        context,
-                                        fontSize: 10,
-                                        color: QuestColors.parchmentMuted,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    QuestButton(
-                                      label: '${item.cost}',
-                                      icon: Icons.monetization_on_rounded,
-                                      style: canBuy
-                                          ? QuestButtonStyle.gold
-                                          : QuestButtonStyle.parchment,
-                                      height: 32,
-                                      fontSize: 15,
-                                      onPressed: canBuy
-                                          ? () {
-                                              if (progress.buyPowerUp(item)) {
-                                                AudioService.instance.wordFound();
-                                                AppSnackBar.showSuccess(
-                                                  context,
-                                                  '${item.title} added!',
-                                                );
-                                              }
-                                            }
-                                          : null,
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }).toList(),
+                            );
+                          }).toList(),
+                        ),
                       ),
 
                       const SizedBox(height: 18),

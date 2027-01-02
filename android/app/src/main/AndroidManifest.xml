@@ -44,16 +44,10 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-5331557332775401~5791903798"/>
-        <!-- Google Play Games Services App ID (replace with Play Console App ID) -->
-        <!--
-        <meta-data
-            android:name="com.google.android.gms.games.APP_ID"
-            android:value="@string/play_games_app_id"/>
-        -->
         <!-- Google Play Games Services App ID: uncomment & replace with your Play Console App ID
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
-            android:value="\u0030123456789012" />
+            android:value="@string/play_games_app_id"/>
         -->
     </application>
     <!-- Required to query activities that can process text, see:

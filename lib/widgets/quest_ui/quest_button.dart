@@ -106,10 +106,13 @@ class _QuestButtonState extends State<QuestButton> {
             alignment: Alignment.bottomCenter,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 65),
+              width: widget.fullWidth ? double.infinity : null,
               height: widget.height,
               margin: EdgeInsets.only(bottom: _pressed ? 0 : 0),
               transform: Matrix4.translationValues(0, _pressed ? 3.5 : 0, 0),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.height <= 34 ? 6 : 16,
+              ),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -142,17 +145,22 @@ class _QuestButtonState extends State<QuestButton> {
                       ),
                     ),
                   ),
-                  Row(
-                    mainAxisSize:
-                        widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, color: fg, size: widget.fontSize * 0.88),
-                        const SizedBox(width: 7),
-                      ],
-                      Flexible(
-                        child: Text(
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize:
+                          widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(
+                            widget.icon,
+                            color: fg,
+                            size: widget.fontSize * 0.88,
+                          ),
+                          SizedBox(width: widget.height <= 34 ? 4 : 7),
+                        ],
+                        Text(
                           widget.label.toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -174,8 +182,8 @@ class _QuestButtonState extends State<QuestButton> {
                                   ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

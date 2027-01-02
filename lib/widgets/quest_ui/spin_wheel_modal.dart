@@ -179,12 +179,16 @@ class _SpinWheelModalState extends State<SpinWheelModal>
                           children: [
                             Icon(_wonPrize!.icon, color: _wonPrize!.wedgeColor, size: 22),
                             const SizedBox(width: 8),
-                            Text(
-                              'YOU WON ${_describePrize(_wonPrize!).toUpperCase()}!',
-                              style: displayStyle(
-                                context,
-                                fontSize: 22,
-                                color: QuestColors.parchmentInk,
+                            Flexible(
+                              child: Text(
+                                'YOU WON ${_describePrize(_wonPrize!).toUpperCase()}!',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: displayStyle(
+                                  context,
+                                  fontSize: 22,
+                                  color: QuestColors.parchmentInk,
+                                ),
                               ),
                             ),
                           ],

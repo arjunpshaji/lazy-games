@@ -1185,15 +1185,18 @@ class _QuestShelfHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          RibbonBanner(
-            text: title,
-            color: ribbonColor,
-            shadowColor: ribbonShadow,
-            fontSize: 19,
+          Flexible(
+            child: RibbonBanner(
+              text: title,
+              color: ribbonColor,
+              shadowColor: ribbonShadow,
+              fontSize: 19,
+            ),
           ),
-          const Spacer(),
-          if (actionLabel != null && onAction != null)
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: 8),
             QuestButton(
               label: actionLabel!,
               fullWidth: false,
@@ -1202,6 +1205,7 @@ class _QuestShelfHeader extends StatelessWidget {
               style: QuestButtonStyle.parchment,
               onPressed: onAction,
             ),
+          ],
         ],
       ),
     );

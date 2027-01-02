@@ -136,6 +136,7 @@ class PlayerHudBar extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Container(
+                                width: double.infinity,
                                 height: 9,
                                 padding: const EdgeInsets.all(1.5),
                                 decoration: BoxDecoration(

@@ -219,6 +219,8 @@ class NetworkManager extends ChangeNotifier {
     }
   }
 
+  bool _disposed = false;
+
   // Terminate connection
   Future<void> stop() async {
     _isConnected = false;
@@ -243,11 +245,14 @@ class NetworkManager extends ChangeNotifier {
     if (oldRole != NetworkRole.none) {
       onDisconnected?.call();
     }
-    notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     stop();
     super.dispose();
   }

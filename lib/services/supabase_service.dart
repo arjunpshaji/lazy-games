@@ -41,13 +41,28 @@ class SupabaseService {
   static const _anonKey =
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeGJlcW1hbXhqdnRnY3ZqamdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3MDc2NDgsImV4cCI6MjA5ODI4MzY0OH0.TXvEnbNVuGzgLyt0q4j8LoUzyvmzT5bykMtEzuABohc';
 
+  bool _initialized = false;
+
+  /// Initializes the local Supabase client without blocking startup on network auth.
   static Future<void> initialize() async {
-    await Supabase.initialize(url: _url, anonKey: _anonKey);
-    await instance._signInAnonymouslyIfNeeded();
+    if (instance._initialized) return;
+    try {
+      await Supabase.initialize(url: _url, anonKey: _anonKey);
+      instance._initialized = true;
+    } catch (e) {
+      debugPrint('[SupabaseService] Init error: $e');
+    }
   }
 
+  /// Warms up anonymous auth in the background after the first frame renders.
+  Future<void> warmUpSession() async {
+    if (!_initialized) return;
+    await _signInAnonymouslyIfNeeded();
+  }
+
+  bool get isInitialized => _initialized;
   SupabaseClient get client => Supabase.instance.client;
-  User? get currentUser => client.auth.currentUser;
+  User? get currentUser => _initialized ? client.auth.currentUser : null;
   String? get userId => currentUser?.id;
   String? get currentEmail => currentUser?.email;
   bool get isAnonymous => currentUser?.isAnonymous ?? true;
@@ -65,10 +80,15 @@ class SupabaseService {
 
   /// Ensures the user has a valid authenticated session, retrying anonymous sign-in if needed.
   Future<String> ensureAuthenticated() async {
+    if (!_initialized) {
+      throw Exception('Cloud sync unavailable while offline.');
+    }
     final session = client.auth.currentSession;
     if (session != null) return session.user.id;
 
-    final response = await client.auth.signInAnonymously();
+    final response = await client.auth
+        .signInAnonymously()
+        .timeout(const Duration(seconds: 6));
     final uid = response.user?.id;
     if (uid == null) {
       throw Exception(

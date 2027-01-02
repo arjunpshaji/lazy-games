@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,14 +48,15 @@ import 'games/patchable.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await AudioService.instance.init();
-  await SupabaseService.initialize();
-
-  if (!kIsWeb) {
-    await AdMobService.instance.initialize();
+  try {
+    await AudioService.instance.init();
+  } catch (e) {
+    debugPrint('[AudioService] Init error: $e');
   }
 
-  AppConfigService.instance.fetchAndCacheConfig();
+  // Only initialize the local Supabase client before runApp so offline or slow
+  // networks never stall the splash screen or trigger Android ANRs.
+  await SupabaseService.initialize();
 
   runApp(
     MultiProvider(
@@ -80,6 +82,16 @@ void main() async {
       child: const LazyGamesApp(),
     ),
   );
+
+  unawaited(_warmUpBackgroundServices());
+}
+
+Future<void> _warmUpBackgroundServices() async {
+  unawaited(SupabaseService.instance.warmUpSession());
+  unawaited(AppConfigService.instance.fetchAndCacheConfig());
+  if (!kIsWeb) {
+    unawaited(AdMobService.instance.initialize());
+  }
 }
 
 class LazyGamesApp extends StatelessWidget {

@@ -24,34 +24,38 @@ class AudioService {
   final AudioPlayer _failPlayer = AudioPlayer();
 
   // Pre-generated WAV byte buffers (procedural sounds only).
-  late Uint8List _moveSound;
-  late Uint8List _drawSound;
-  late Uint8List _flipSound;
-  late Uint8List _slideSound;
-  late Uint8List _successSound;
+  Uint8List? _moveSound;
+  Uint8List? _drawSound;
+  Uint8List? _flipSound;
+  Uint8List? _slideSound;
+  Uint8List? _successSound;
 
   /// Call once at app startup (e.g. in [main]) before using any sound method.
   Future<void> init() async {
     if (_initialized) return;
-    _initialized = true;
 
-    // Create player pool.
-    for (int i = 0; i < _poolSize; i++) {
-      final p = AudioPlayer();
-      await p.setReleaseMode(ReleaseMode.stop);
-      _pool.add(p);
-    }
-
-    // Pre-generate procedural sounds.
+    // Pre-generate procedural sounds first (pure Dart; never throws on platform issues).
     _moveSound = _beep(freq: 460, ms: 90, amp: 0.22);
     _flipSound = _beep(freq: 620, ms: 100, amp: 0.20);
     _slideSound = _beep(freq: 340, ms: 70, amp: 0.18);
     _drawSound = _chord([440, 494, 523], ms: 220, amp: 0.22);
     _successSound = _arpeggio([523, 659, 784], noteMs: 110, amp: 0.28);
 
-    // Pre-configure asset players.
-    await _winPlayer.setReleaseMode(ReleaseMode.stop);
-    await _failPlayer.setReleaseMode(ReleaseMode.stop);
+    try {
+      // Create player pool.
+      for (int i = 0; i < _poolSize; i++) {
+        final p = AudioPlayer();
+        await p.setReleaseMode(ReleaseMode.stop);
+        _pool.add(p);
+      }
+
+      // Pre-configure asset players.
+      await _winPlayer.setReleaseMode(ReleaseMode.stop);
+      await _failPlayer.setReleaseMode(ReleaseMode.stop);
+      _initialized = true;
+    } catch (_) {
+      // Keep _initialized false so playback calls cleanly no-op instead of throwing.
+    }
   }
 
   // Public API
@@ -103,10 +107,10 @@ class AudioService {
 
   // Internal playback
 
-  Future<void> _play(Uint8List data) async {
-    if (!soundEnabled || !_initialized) return;
+  Future<void> _play(Uint8List? data) async {
+    if (!soundEnabled || !_initialized || data == null || _pool.isEmpty) return;
     try {
-      final player = _pool[_poolIdx % _poolSize];
+      final player = _pool[_poolIdx % _pool.length];
       _poolIdx++;
       await player.stop();
       await player.play(BytesSource(data));
@@ -187,17 +191,6 @@ class AudioService {
       }
     }
     return _buildWav(allSamples);
-  }
-
-  Uint8List _noise({required int ms, required double amp}) {
-    final rng = math.Random();
-    final numSamples = (_sampleRate * ms / 1000).round();
-    final samples = List<int>.generate(numSamples, (i) {
-      final env = math.exp(-5.0 * i / numSamples);
-      final v = (rng.nextDouble() * 2 - 1) * amp * env;
-      return (v * 32767).round().clamp(-32768, 32767);
-    });
-    return _buildWav(samples);
   }
 
   Uint8List _buildWav(List<int> samples) {
